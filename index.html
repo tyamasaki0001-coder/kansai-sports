@@ -2,52 +2,351 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>関西無料スポーツ観戦ナビ</title>
 <style>
-body {
-  font-family: sans-serif;
-  background: #f0f4f8;
-  margin: 0;
-  padding: 20px;
-  text-align: center;
-}
-header {
-  background: #14532d;
-  color: white;
-  padding: 20px;
-  border-radius: 12px;
-}
-section {
-  background: white;
-  margin-top: 20px;
-  padding: 20px;
-  border-radius: 12px;
-}
-button {
-  background: #16803c;
-  color: white;
-  border: none;
-  border-radius: 8px;
-  padding: 15px;
-  font-size: 18px;
-  width: 100%;
-  cursor: pointer;
-}
+*{box-sizing:border-box}
+body{margin:0;background:#edf2f6;color:#243442;font-family:sans-serif}
+header{background:#14532d;color:white;padding:24px;text-align:center}
+h1{font-size:26px;margin:0}
+main{max-width:1200px;margin:auto;padding:16px}
+.panel,.card{background:white;border-radius:12px;padding:16px;margin-bottom:16px;box-shadow:0 2px 5px #0001}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+input,select,button{font:inherit;padding:12px;border-radius:8px;border:1px solid #ccd5dc}
+input,select{width:100%;background:white}
+button{background:#16803c;color:white;border:0;cursor:pointer}
+button:hover{opacity:.85}
+button.secondary{background:#475569}
+button.favorite{background:#b7791f}
+button.danger{background:#b91c1c}
+nav,.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+nav button{flex:1;min-width:120px}
+.badge{display:inline-block;padding:5px 10px;background:#e3f3e8;color:#14532d;border-radius:6px;margin:3px}
+.urgent{background:#fee2e2;color:#b91c1c}
+.muted{color:#64748b;font-size:14px}
+.card h2{font-size:20px;margin:8px 0}
+.card p{margin:8px 0;overflow-wrap:anywhere}
+a{color:#166534}
+label{display:block;margin-bottom:5px}
+footer{text-align:center;padding:20px;color:#64748b}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <header>
 <h1>関西無料スポーツ観戦ナビ</h1>
 <p>関西2府4県・全スポーツ対応</p>
+<div>実用試作版 v0.2</div>
 </header>
-<section>
-<h2>起動確認版 v0.1</h2>
-<p>無料スポーツ現地観戦情報</p>
-<p>大阪・兵庫・京都・奈良・滋賀・和歌山</p>
-<button onclick="alert('正常に動作しています')">
-動作確認
-</button>
-</section>
+
+<main>
+<div class="panel">
+<nav>
+<button onclick="setView('all')">すべて</button>
+<button onclick="setView('open')">応募受付中</button>
+<button onclick="setView('free')">応募不要</button>
+<button onclick="setView('favorite')">お気に入り</button>
+</nav>
+
+<div class="grid">
+<div>
+<label>地域</label>
+<select id="region" onchange="render()">
+<option value="">全地域</option>
+<option>大阪</option>
+<option>兵庫</option>
+<option>京都</option>
+<option>奈良</option>
+<option>滋賀</option>
+<option>和歌山</option>
+</select>
+</div>
+<div>
+<label>競技</label>
+<select id="sport" onchange="render()"></select>
+</div>
+<div>
+<label>キーワード検索</label>
+<input id="keyword" placeholder="大会名・会場など" oninput="render()">
+</div>
+<div>
+<label>並び順</label>
+<select id="sort" onchange="render()">
+<option value="deadline">応募締切順</option>
+<option value="date">開催日順</option>
+</select>
+</div>
+</div>
+
+<div class="actions">
+<button onclick="resetFilters()">絞り込み解除</button>
+<button onclick="openForm()">観戦情報を追加</button>
+<button class="secondary" onclick="addSample()">サンプル追加</button>
+<button class="secondary" onclick="backup()">バックアップ</button>
+<button class="secondary" onclick="document.getElementById('importFile').click()">取り込み</button>
+<input type="file" id="importFile" accept=".json" hidden onchange="restore(event)">
+</div>
+<p class="muted">サンプルは架空の情報です。実際の観戦情報ではありません。</p>
+</div>
+
+<div class="panel" id="formPanel" hidden>
+<h2>観戦情報の登録</h2>
+<form id="eventForm">
+<div class="grid">
+<div><label>大会・試合名</label><input name="title" required></div>
+<div><label>競技</label><input name="sport" required></div>
+<div><label>地域</label>
+<select name="region">
+<option>大阪</option><option>兵庫</option>
+<option>京都</option><option>奈良</option>
+<option>滋賀</option><option>和歌山</option>
+</select></div>
+<div><label>開催日</label><input type="date" name="date" required></div>
+<div><label>開始時間</label><input type="time" name="time"></div>
+<div><label>応募締切</label><input type="date" name="deadline"></div>
+<div><label>会場</label><input name="venue"></div>
+<div><label>交通アクセス</label><input name="access"></div>
+<div><label>屋内・屋外</label>
+<select name="place"><option>未確認</option><option>屋内</option><option>屋外</option></select></div>
+<div><label>応募方式</label>
+<select name="method">
+<option>応募不要</option><option>先着順</option>
+<option>抽選</option><option>地域限定招待</option>
+<option>無料会員限定</option><option>当日整理券</option>
+</select></div>
+<div><label>募集状況</label>
+<select name="availability">
+<option>受付中</option><option>受付開始前</option>
+<option>受付終了</option><option>満員</option>
+<option>未確認</option>
+</select></div>
+<div><label>観戦料金・手数料</label><input name="fee" placeholder="無料・手数料未確認など"></div>
+<div><label>応募条件</label><input name="condition"></div>
+<div><label>公式案内URL</label><input type="url" name="official"></div>
+<div><label>応募先URL</label><input type="url" name="apply"></div>
+</div>
+<div class="actions">
+<button type="submit">保存する</button>
+<button type="button" class="secondary" onclick="closeForm()">キャンセル</button>
+</div>
+</form>
+</div>
+
+<div class="panel">
+<strong id="count">登録情報：0件</strong>
+<p id="viewName" class="muted"></p>
+</div>
+<div id="list"></div>
+</main>
+
+<footer>
+関西無料スポーツ観戦ナビ v0.2<br>
+観戦前に必ず主催者の公式情報をご確認ください。
+</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const KEY='kansai-sports-v02';
+let events=[];
+try{events=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
+if(!Array.isArray(events))events=[];
+let view='all',editing=null;
+const statuses=['未応募','応募済','当選','落選','観戦済'];
+
+function save(){
+try{localStorage.setItem(KEY,JSON.stringify(events))}
+catch(e){alert('保存できませんでした。')}
+}
+
+function esc(v){
+return String(v??'').replace(/[&<>"']/g,c=>({
+'&':'&amp;','<':'&lt;','>':'&gt;',
+'"':'&quot;',"'":'&#39;'
+}[c]));
+}
+
+function today(){
+const d=new Date();
+return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+
+function future(n){
+const d=new Date();
+d.setDate(d.getDate()+n);
+return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+
+function availability(e){
+if(e.availability==='満員')return '満員';
+if(e.date&&e.date<today())return '開催終了';
+if(e.availability==='受付終了')return '受付終了';
+if(e.method==='応募不要')return '応募不要';
+if(e.deadline&&e.deadline<today())return '受付終了';
+return e.availability||'未確認';
+}
+
+function safeURL(v){
+try{
+const u=new URL(v);
+return ['https:','http:'].includes(u.protocol)?u.href:'';
+}catch(e){return ''}
+}
+
+function link(url,label){
+const u=safeURL(url);
+return u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+label+'</a>':'';
+}
+
+function setView(v){view=v;render()}
+
+function resetFilters(){
+$('region').value='';
+$('sport').value='';
+$('keyword').value='';
+view='all';
+render();
+}
+
+function render(){
+const selected=$('sport').value;
+const sports=[...new Set(events.map(e=>e.sport).filter(Boolean))].sort();
+$('sport').innerHTML='<option value="">全競技</option>'+sports.map(s=>'<option>'+esc(s)+'</option>').join('');
+$('sport').value=sports.includes(selected)?selected:'';
+
+const region=$('region').value;
+const sport=$('sport').value;
+const word=$('keyword').value.toLowerCase();
+
+let rows=events.filter(e=>{
+if(region&&e.region!==region)return false;
+if(sport&&e.sport!==sport)return false;
+if(word&&!Object.values(e).join(' ').toLowerCase().includes(word))return false;
+if(view==='favorite'&&!e.favorite)return false;
+if(view==='open'&&availability(e)!=='受付中')return false;
+if(view==='free'&&availability(e)!=='応募不要')return false;
+return true;
+});
+
+const field=$('sort').value;
+rows.sort((a,b)=>(a[field]||'9999').localeCompare(b[field]||'9999'));
+
+$('count').textContent='表示：'+rows.length+'件 ／ 全'+events.length+'件';
+$('viewName').textContent={all:'すべての情報',open:'応募受付中',free:'応募不要',favorite:'お気に入り'}[view];
+
+$('list').innerHTML=rows.map(e=>{
+const i=events.indexOf(e);
+const state=availability(e);
+const urgent=state==='受付中'&&e.deadline&&e.deadline<=future(7);
+return `<article class="card">
+<span class="badge">${esc(e.region)}</span>
+<span class="badge">${esc(e.sport)}</span>
+<span class="badge">${esc(state)}</span>
+${e.sample?'<span class="badge urgent">架空サンプル</span>':''}
+<h2>${esc(e.title)}</h2>
+<p>開催：${esc(e.date)} ${esc(e.time)}</p>
+<p>会場：${esc(e.venue||'未確認')}</p>
+<p>交通：${esc(e.access||'未確認')}</p>
+<p>屋内外：${esc(e.place||'未確認')}</p>
+<p>料金：${esc(e.fee||'未確認')}</p>
+<p>応募方式：${esc(e.method)}</p>
+<p>条件：${esc(e.condition||'未確認')}</p>
+<p class="${urgent?'badge urgent':''}">応募締切：${esc(e.deadline||'未確認・不要')}</p>
+<div class="actions">
+${link(e.official,'公式案内')}
+${link(e.apply,'応募ページ')}
+${e.venue&&!e.sample?link('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(e.region+' '+e.venue),'会場地図'):''}
+</div>
+<div class="actions">
+<button class="favorite" onclick="toggleFavorite(${i})">${e.favorite?'★ 登録済':'☆ お気に入り'}</button>
+<button class="secondary" onclick="openForm(${i})">編集</button>
+<button class="danger" onclick="removeEvent(${i})">削除</button>
+</div>
+<label>応募・観戦状況</label>
+<select onchange="changeStatus(${i},this.value)">
+${statuses.map(s=>'<option '+(s===(e.status||'未応募')?'selected':'')+'>'+s+'</option>').join('')}
+</select>
+</article>`;
+}).join('')||'<div class="panel">該当する観戦情報はありません。</div>';
+}
+
+function toggleFavorite(i){
+events[i].favorite=!events[i].favorite;
+save();render();
+}
+
+function changeStatus(i,v){
+events[i].status=v;save();
+}
+
+function removeEvent(i){
+if(confirm('この観戦情報を削除しますか？')){
+events.splice(i,1);save();render();
+}
+}
+
+function openForm(i=null){
+editing=i;
+const f=$('eventForm');
+f.reset();
+if(i!==null){
+for(const el of f.elements){
+if(el.name)el.value=events[i][el.name]||'';
+}
+}
+$('formPanel').hidden=false;
+$('formPanel').scrollIntoView({behavior:'smooth'});
+}
+
+function closeForm(){
+$('formPanel').hidden=true;
+editing=null;
+}
+
+$('eventForm').onsubmit=e=>{
+e.preventDefault();
+const data=Object.fromEntries(new FormData(e.target));
+if(editing===null){
+events.push({...data,status:'未応募',favorite:false});
+}else{
+events[editing]={...events[editing],...data};
+}
+save();closeForm();render();
+};
+
+function addSample(){
+if(events.some(e=>e.sample)){
+alert('サンプルは登録済みです。');return;
+}
+events.push(
+{sample:true,title:'架空のバレーボール招待試合',sport:'バレーボール',region:'大阪',date:future(14),deadline:future(3),time:'13:00',venue:'サンプル体育館',place:'屋内',method:'抽選',availability:'受付中',fee:'無料（架空）',status:'未応募'},
+{sample:true,title:'架空の大学サッカー大会',sport:'サッカー',region:'京都',date:future(7),time:'11:00',venue:'サンプル競技場',place:'屋外',method:'応募不要',fee:'無料（架空）',status:'未応募'},
+{sample:true,title:'架空のバスケットボール招待',sport:'バスケットボール',region:'兵庫',date:future(21),deadline:future(10),venue:'サンプルアリーナ',place:'屋内',method:'先着順',availability:'受付中',fee:'無料（架空）',status:'未応募'}
+);
+save();resetFilters();
+}
+
+function backup(){
+const blob=new Blob([JSON.stringify(events,null,2)],{type:'application/json'});
+const url=URL.createObjectURL(blob);
+const a=document.createElement('a');
+a.href=url;a.download='sports-backup.json';a.click();
+setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+async function restore(e){
+try{
+const file=e.target.files[0];
+if(!file)return;
+const data=JSON.parse(await file.text());
+if(!Array.isArray(data)||!data.every(x=>x&&typeof x.title==='string'&&typeof x.date==='string'))throw Error();
+if(confirm('現在の登録情報を取り込みデータで置き換えますか？')){
+events=data;save();render();
+}
+}catch(err){alert('取り込みできないファイルです。')}
+e.target.value='';
+}
+
+render();
+</script>
 </body>
 </html>
