@@ -36,7 +36,7 @@ footer{text-align:center;padding:20px;color:#64748b}
 <header>
 <h1>関西無料スポーツ観戦ナビ</h1>
 <p>関西2府4県・全スポーツ対応</p>
-<div>実用試作版 v0.2</div>
+<div>実用試作版 v0.3</div>
 </header>
 
 <main>
@@ -70,6 +70,7 @@ footer{text-align:center;padding:20px;color:#64748b}
 <input id="keyword" placeholder="大会名・会場など" oninput="render()">
 </div>
 <div>
+<label>情報区分</label><select id="kind" onchange="render()"><option value="">すべて</option><option value="official">公式確認済み</option><option value="manual">手動登録</option><option value="sample">架空サンプル</option></select></div><div>
 <label>並び順</label>
 <select id="sort" onchange="render()">
 <option value="deadline">応募締切順</option>
@@ -81,12 +82,14 @@ footer{text-align:center;padding:20px;color:#64748b}
 <div class="actions">
 <button onclick="resetFilters()">絞り込み解除</button>
 <button onclick="openForm()">観戦情報を追加</button>
+<button onclick="addOfficial()">公式確認済み情報を追加</button>
+<button class="secondary" onclick="clearSamples()">サンプル一括削除</button>
 <button class="secondary" onclick="addSample()">サンプル追加</button>
 <button class="secondary" onclick="backup()">バックアップ</button>
 <button class="secondary" onclick="document.getElementById('importFile').click()">取り込み</button>
 <input type="file" id="importFile" accept=".json" hidden onchange="restore(event)">
 </div>
-<p class="muted">サンプルは架空の情報です。実際の観戦情報ではありません。</p>
+<p class="muted">サンプルは架空です。公式情報は確認日時点の案内で、残席・受付状況は公式サイトでご確認ください。</p>
 </div>
 
 <div class="panel" id="formPanel" hidden>
@@ -122,6 +125,7 @@ footer{text-align:center;padding:20px;color:#64748b}
 </select></div>
 <div><label>観戦料金・手数料</label><input name="fee" placeholder="無料・手数料未確認など"></div>
 <div><label>応募条件</label><input name="condition"></div>
+<div><label>情報確認日</label><input type="date" name="checked"></div>
 <div><label>公式案内URL</label><input type="url" name="official"></div>
 <div><label>応募先URL</label><input type="url" name="apply"></div>
 </div>
@@ -140,7 +144,7 @@ footer{text-align:center;padding:20px;color:#64748b}
 </main>
 
 <footer>
-関西無料スポーツ観戦ナビ v0.2<br>
+関西無料スポーツ観戦ナビ v0.3<br>
 観戦前に必ず主催者の公式情報をご確認ください。
 </footer>
 
@@ -177,8 +181,8 @@ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.g
 }
 
 function availability(e){
-if(e.availability==='満員')return '満員';
 if(e.date&&e.date<today())return '開催終了';
+if(e.availability==='満員')return '満員';
 if(e.availability==='受付終了')return '受付終了';
 if(e.method==='応募不要')return '応募不要';
 if(e.deadline&&e.deadline<today())return '受付終了';
@@ -203,6 +207,7 @@ function resetFilters(){
 $('region').value='';
 $('sport').value='';
 $('keyword').value='';
+$('kind').value='';
 view='all';
 render();
 }
@@ -218,6 +223,8 @@ const sport=$('sport').value;
 const word=$('keyword').value.toLowerCase();
 
 let rows=events.filter(e=>{
+const kind=$('kind').value;
+if(kind&&kind!==(e.sample?'sample':e.sourceId?'official':'manual'))return false;
 if(region&&e.region!==region)return false;
 if(sport&&e.sport!==sport)return false;
 if(word&&!Object.values(e).join(' ').toLowerCase().includes(word))return false;
@@ -241,9 +248,10 @@ return `<article class="card">
 <span class="badge">${esc(e.region)}</span>
 <span class="badge">${esc(e.sport)}</span>
 <span class="badge">${esc(state)}</span>
-${e.sample?'<span class="badge urgent">架空サンプル</span>':''}
+${e.sample?'<span class="badge urgent">架空サンプル</span>':e.sourceId?'<span class="badge">公式案内確認済み</span>':'<span class="badge">手動登録</span>'}
 <h2>${esc(e.title)}</h2>
 <p>開催：${esc(e.date)} ${esc(e.time)}</p>
+<p>情報確認日：${esc(e.checked||'未記録')}</p>
 <p>会場：${esc(e.venue||'未確認')}</p>
 <p>交通：${esc(e.access||'未確認')}</p>
 <p>屋内外：${esc(e.place||'未確認')}</p>
@@ -312,6 +320,151 @@ events[editing]={...events[editing],...data};
 }
 save();closeForm();render();
 };
+
+const officialEvents=[
+  {
+    "sourceId": "ikuno-r-1219",
+    "title": "レッドハリケーンズ大阪 vs 清水建設江東ブルーシャークス",
+    "sport": "ラグビー",
+    "region": "大阪",
+    "date": "2026-12-19",
+    "time": "14:30",
+    "venue": "ヤンマースタジアム長居",
+    "deadline": "2026-12-19",
+    "method": "先着順",
+    "condition": "大阪市生野区在住・在勤・在学。公式案内のQRコードから申込。 予定枚数まで。締切15:50。",
+    "fee": "無料（コンビニ支払い・紙発券は別途手数料）",
+    "availability": "未確認",
+    "official": "https://www.city.osaka.lg.jp/ikuno/cmsfiles/contents/0000692/692627/07.pdf#page=1",
+    "checked": "2026-12-14",
+    "place": "屋外",
+    "status": "未応募",
+    "favorite": false
+  },
+  {
+    "sourceId": "ikuno-v-02",
+    "title": "大阪マーヴェラス vs ヴィクトリーナ姫路",
+    "sport": "バレーボール",
+    "region": "大阪",
+    "date": "2027-01-02",
+    "time": "12:05",
+    "venue": "Asueアリーナ大阪",
+    "deadline": "2027-01-01",
+    "method": "先着順",
+    "condition": "大阪市生野区在住・在勤・在学。公式案内のQRコードから申込。 LINE友だち登録、各試合300名、締切23:59。",
+    "fee": "無料（手数料未確認）",
+    "availability": "未確認",
+    "official": "https://www.city.osaka.lg.jp/ikuno/cmsfiles/contents/0000692/692627/07.pdf#page=1",
+    "checked": "2026-12-14",
+    "place": "屋内",
+    "status": "未応募",
+    "favorite": false
+  },
+  {
+    "sourceId": "ikuno-v-03",
+    "title": "大阪マーヴェラス vs ヴィクトリーナ姫路",
+    "sport": "バレーボール",
+    "region": "大阪",
+    "date": "2027-01-03",
+    "time": "12:05",
+    "venue": "Asueアリーナ大阪",
+    "deadline": "2027-01-01",
+    "method": "先着順",
+    "condition": "大阪市生野区在住・在勤・在学。公式案内のQRコードから申込。 LINE友だち登録、各試合300名、締切23:59。",
+    "fee": "無料（手数料未確認）",
+    "availability": "未確認",
+    "official": "https://www.city.osaka.lg.jp/ikuno/cmsfiles/contents/0000692/692627/07.pdf#page=1",
+    "checked": "2026-12-14",
+    "place": "屋内",
+    "status": "未応募",
+    "favorite": false
+  },
+  {
+    "sourceId": "ikuno-v-16",
+    "title": "大阪マーヴェラス vs 群馬グリーンウイングス",
+    "sport": "バレーボール",
+    "region": "大阪",
+    "date": "2027-01-16",
+    "time": "13:05",
+    "venue": "おおきにアリーナ舞洲",
+    "deadline": "2027-01-15",
+    "method": "先着順",
+    "condition": "大阪市生野区在住・在勤・在学。公式案内のQRコードから申込。 LINE友だち登録、各試合300名、締切23:59。",
+    "fee": "無料（手数料未確認）",
+    "availability": "未確認",
+    "official": "https://www.city.osaka.lg.jp/ikuno/cmsfiles/contents/0000692/692627/07.pdf#page=1",
+    "checked": "2026-12-14",
+    "place": "屋内",
+    "status": "未応募",
+    "favorite": false
+  },
+  {
+    "sourceId": "ikuno-v-17",
+    "title": "大阪マーヴェラス vs 群馬グリーンウイングス",
+    "sport": "バレーボール",
+    "region": "大阪",
+    "date": "2027-01-17",
+    "time": "13:05",
+    "venue": "おおきにアリーナ舞洲",
+    "deadline": "2027-01-15",
+    "method": "先着順",
+    "condition": "大阪市生野区在住・在勤・在学。公式案内のQRコードから申込。 LINE友だち登録、各試合300名、締切23:59。",
+    "fee": "無料（手数料未確認）",
+    "availability": "未確認",
+    "official": "https://www.city.osaka.lg.jp/ikuno/cmsfiles/contents/0000692/692627/07.pdf#page=1",
+    "checked": "2026-12-14",
+    "place": "屋内",
+    "status": "未応募",
+    "favorite": false
+  },
+  {
+    "sourceId": "ikuno-b-30",
+    "title": "大阪エヴェッサ vs 長崎ヴェルカ",
+    "sport": "バスケットボール",
+    "region": "大阪",
+    "date": "2027-01-30",
+    "time": "14:05",
+    "venue": "おおきにアリーナ舞洲",
+    "deadline": "2027-01-19",
+    "method": "抽選",
+    "condition": "大阪市生野区在住・在勤・在学。公式案内のQRコードから申込。 各試合500名、締切18:00。",
+    "fee": "無料（手数料未確認）",
+    "availability": "受付中",
+    "official": "https://www.city.osaka.lg.jp/ikuno/cmsfiles/contents/0000692/692627/07.pdf#page=1",
+    "checked": "2026-12-14",
+    "place": "屋内",
+    "status": "未応募",
+    "favorite": false
+  },
+  {
+    "sourceId": "ikuno-b-31",
+    "title": "大阪エヴェッサ vs 長崎ヴェルカ",
+    "sport": "バスケットボール",
+    "region": "大阪",
+    "date": "2027-01-31",
+    "time": "14:05",
+    "venue": "おおきにアリーナ舞洲",
+    "deadline": "2027-01-19",
+    "method": "抽選",
+    "condition": "大阪市生野区在住・在勤・在学。公式案内のQRコードから申込。 各試合500名、締切18:00。",
+    "fee": "無料（手数料未確認）",
+    "availability": "受付中",
+    "official": "https://www.city.osaka.lg.jp/ikuno/cmsfiles/contents/0000692/692627/07.pdf#page=1",
+    "checked": "2026-12-14",
+    "place": "屋内",
+    "status": "未応募",
+    "favorite": false
+  }
+];
+function addOfficial(){
+const fresh=officialEvents.filter(e=>!events.some(x=>x.sourceId===e.sourceId));
+if(!fresh.length){alert('公式情報は登録済みです。');return;}
+events.push(...fresh.map(e=>({...e})));save();resetFilters();alert(fresh.length+'件追加しました。');
+}
+function clearSamples(){
+if(!events.some(e=>e.sample)){alert('サンプルはありません。');return;}
+if(confirm('架空サンプルだけを削除しますか？')){events=events.filter(e=>!e.sample);save();resetFilters();}
+}
 
 function addSample(){
 if(events.some(e=>e.sample)){
