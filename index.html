@@ -36,7 +36,7 @@ footer{text-align:center;padding:20px;color:#64748b}
 <header>
 <h1>関西無料スポーツ観戦ナビ</h1>
 <p>関西2府4県・全スポーツ対応</p>
-<div>実用試作版 v0.3</div>
+<div>実用試作版 v0.4</div>
 </header>
 
 <main>
@@ -46,6 +46,8 @@ footer{text-align:center;padding:20px;color:#64748b}
 <button onclick="setView('open')">応募受付中</button>
 <button onclick="setView('free')">応募不要</button>
 <button onclick="setView('favorite')">お気に入り</button>
+<button onclick="setView('closed')">募集終了・満員</button>
+<button onclick="setView('ended')">開催終了</button>
 </nav>
 
 <div class="grid">
@@ -82,14 +84,18 @@ footer{text-align:center;padding:20px;color:#64748b}
 <div class="actions">
 <button onclick="resetFilters()">絞り込み解除</button>
 <button onclick="openForm()">観戦情報を追加</button>
-<button onclick="addOfficial()">公式確認済み情報を追加</button>
+<button onclick="addOfficial()">公式情報を一括更新</button>
+<button onclick="document.getElementById('updateFile').click()">更新用JSONを読み込む</button>
+<input type="file" id="updateFile" accept=".json,application/json" hidden onchange="readUpdate(event)">
+<button class="secondary" onclick="archiveEnded()">開催終了情報を整理</button>
 <button class="secondary" onclick="clearSamples()">サンプル一括削除</button>
 <button class="secondary" onclick="addSample()">サンプル追加</button>
 <button class="secondary" onclick="backup()">バックアップ</button>
+<button class="secondary" onclick="undoUpdate()">直前の更新を戻す</button>
 <button class="secondary" onclick="document.getElementById('importFile').click()">取り込み</button>
 <input type="file" id="importFile" accept=".json" hidden onchange="restore(event)">
 </div>
-<p class="muted">サンプルは架空です。公式情報は確認日時点の案内で、残席・受付状況は公式サイトでご確認ください。</p>
+<p class="muted">サンプルは架空です。公式情報は確認日時点の案内です。一括更新は収録済み情報または更新用JSONを使用します（自動収集ではありません）。残席・受付状況は公式サイトでご確認ください。</p>
 </div>
 
 <div class="panel" id="formPanel" hidden>
@@ -144,7 +150,7 @@ footer{text-align:center;padding:20px;color:#64748b}
 </main>
 
 <footer>
-関西無料スポーツ観戦ナビ v0.3<br>
+関西無料スポーツ観戦ナビ v0.4<br>
 観戦前に必ず主催者の公式情報をご確認ください。
 </footer>
 
@@ -229,6 +235,8 @@ if(region&&e.region!==region)return false;
 if(sport&&e.sport!==sport)return false;
 if(word&&!Object.values(e).join(' ').toLowerCase().includes(word))return false;
 if(view==='favorite'&&!e.favorite)return false;
+if(view==='closed'&&!['受付終了','満員'].includes(availability(e)))return false;
+if(view==='ended'&&availability(e)!=='開催終了')return false;
 if(view==='open'&&availability(e)!=='受付中')return false;
 if(view==='free'&&availability(e)!=='応募不要')return false;
 return true;
@@ -238,7 +246,7 @@ const field=$('sort').value;
 rows.sort((a,b)=>(a[field]||'9999').localeCompare(b[field]||'9999'));
 
 $('count').textContent='表示：'+rows.length+'件 ／ 全'+events.length+'件';
-$('viewName').textContent={all:'すべての情報',open:'応募受付中',free:'応募不要',favorite:'お気に入り'}[view];
+$('viewName').textContent={all:'すべての情報',open:'応募受付中',free:'応募不要',favorite:'お気に入り',closed:'募集終了・満員',ended:'開催終了'}[view];
 
 $('list').innerHTML=rows.map(e=>{
 const i=events.indexOf(e);
@@ -456,11 +464,46 @@ const officialEvents=[
     "favorite": false
   }
 ];
-function addOfficial(){
-const fresh=officialEvents.filter(e=>!events.some(x=>x.sourceId===e.sourceId));
-if(!fresh.length){alert('公式情報は登録済みです。');return;}
-events.push(...fresh.map(e=>({...e})));save();resetFilters();alert(fresh.length+'件追加しました。');
+const updateFields=['title','sport','region','date','time','venue','access','place','method','availability','fee','condition','deadline','official','apply','checked'];
+function validDate(v){return typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!isNaN(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;}
+function validateUpdate(data){
+ if(!Array.isArray(data)||!data.length)throw Error('更新情報がありません');
+ const ids=new Set();
+ return data.map(e=>{
+ if(!e||typeof e.sourceId!=='string'||!e.sourceId.trim()||ids.has(e.sourceId)||e.sample||!validDate(e.date)||!validDate(e.checked)||!safeURL(e.official)||!['大阪','兵庫','京都','奈良','滋賀','和歌山'].includes(e.region)||typeof e.title!=='string'||!e.title.trim()||typeof e.sport!=='string'||!e.sport.trim())throw Error('必須項目またはIDが不正です');
+ ids.add(e.sourceId);const out={sourceId:e.sourceId};
+ for(const k of updateFields){if(k in e){if(typeof e[k]!=='string')throw Error('項目の形式が不正です');out[k]=e[k];}}
+ if(out.deadline&&!validDate(out.deadline))throw Error('締切日が不正です');
+ if(out.apply&&!safeURL(out.apply))throw Error('応募URLが不正です');
+ return out;
+ });
 }
+function commitUpdate(next){
+ try{localStorage.setItem(KEY+'-before-update',JSON.stringify(events));localStorage.setItem(KEY,JSON.stringify(next));}
+ catch(e){alert('保存できませんでした。更新を中止します。');return false;}
+ events=next;closeForm();resetFilters();return true;
+}
+function mergeUpdate(data){
+ const incoming=validateUpdate(data),next=events.map(e=>({...e}));let added=0,updated=0,unchanged=0,older=0;
+ for(const e of incoming){
+ const i=next.findIndex(x=>!x.sample&&x.sourceId===e.sourceId);
+ if(i<0){next.push({...e,status:'未応募',favorite:false});added++;continue;}
+ const old=next[i];if(old.checked&&old.checked>e.checked){older++;continue;}
+ if(Object.keys(e).every(k=>old[k]===e[k])){unchanged++;continue;}
+ next[i]={...old,...e};updated++;
+ }
+ const msg=`追加 ${added}件／更新 ${updated}件／変更なし ${unchanged}件／古い情報のため保留 ${older}件`;
+ if(!added&&!updated){alert(msg);return;}
+ if(confirm(msg+'\n既存のお気に入り・応募状況は保持します。更新しますか？')&&commitUpdate(next))alert(msg+'\n更新完了');
+}
+function addOfficial(){try{mergeUpdate(officialEvents);}catch(e){alert(e.message);}}
+async function readUpdate(ev){try{const f=ev.target.files[0];if(f)mergeUpdate(JSON.parse(await f.text()));}catch(e){alert('更新できません：'+e.message);}finally{ev.target.value='';}}
+function archiveEnded(){
+ const targets=events.filter(e=>!e.sample&&availability(e)==='開催終了'&&!e.favorite&&(!e.status||e.status==='未応募'));
+ if(!targets.length){alert('整理対象はありません。お気に入り・応募履歴は保持します。');return;}
+ if(confirm('開催終了の未応募情報 '+targets.length+'件を削除しますか？ お気に入り・応募履歴は保持します。'))commitUpdate(events.filter(e=>!targets.includes(e)));
+}
+function undoUpdate(){try{const raw=localStorage.getItem(KEY+'-before-update');if(!raw){alert('更新前バックアップはありません。');return;}const old=JSON.parse(raw);if(confirm('直前の更新前に戻しますか？ 更新後の変更も戻ります。')){localStorage.setItem(KEY,raw);events=old;closeForm();resetFilters();}}catch(e){alert('復元できませんでした。');}}
 function clearSamples(){
 if(!events.some(e=>e.sample)){alert('サンプルはありません。');return;}
 if(confirm('架空サンプルだけを削除しますか？')){events=events.filter(e=>!e.sample);save();resetFilters();}
