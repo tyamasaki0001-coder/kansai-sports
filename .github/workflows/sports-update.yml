@@ -1,0 +1,21 @@
+name: Kansai Sports Update
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 21 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Test automatic update
+        run: |
+          echo "Kansai Sports Update"
+          TZ=Asia/Tokyo date
+          echo "Update test completed"
