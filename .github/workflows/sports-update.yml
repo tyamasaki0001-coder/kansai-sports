@@ -14,8 +14,13 @@ jobs:
     timeout-minutes: 5
 
     steps:
-      - name: Test automatic update
-        run: |
-          echo "Kansai Sports Update"
-          TZ=Asia/Tokyo date
-          echo "Update test completed"
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run sports collector
+        run: python collect_sports.py
