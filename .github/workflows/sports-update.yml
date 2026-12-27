@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: kansai-sports-update
+  cancel-in-progress: false
+
 jobs:
   update:
     runs-on: ubuntu-latest
@@ -23,4 +27,52 @@ jobs:
           python-version: '3.12'
 
       - name: Run sports collector
-        run: python collect_sports.py
+        run: |
+          rm -f auto-results.json
+          python collect_sports.py
+          python -m json.tool auto-results.json > /dev/null
+
+      - name: Upload search results
+        uses: actions/upload-artifact@v4
+        with:
+          name: sports-results
+          path: auto-results.json
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: update
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Download search results
+        uses: actions/download-artifact@v4
+        with:
+          name: sports-results
+          path: .
+
+      - name: Save search results
+        run: |
+          python3 -m json.tool auto-results.json > /dev/null
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -- auto-results.json
+
+          if git diff --cached --quiet; then
+            echo "No changes"
+          else
+            git commit -m "Update sports search results"
+            git push origin HEAD:main
+          fi
