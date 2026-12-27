@@ -752,6 +752,7 @@ def main():
         if i["status"] in ("応募締切済候補", "過去開催候補"):
             print(i["status"], i["title"], url)
 
+    save_results(candidates, connected, len(fetched))
     print("\n===== END =====")
 
     if connected == 0:
@@ -891,6 +892,101 @@ def main():
         print("受付状況: 未確認")
 
     print("\n===== APPLICATION END =====")
+
+# Save structured data for the web app
+import json
+import hashlib
+from pathlib import Path
+
+
+def save_results(candidates, connected, page_count):
+    if connected == 0:
+        return
+
+    rows = []
+    excluded = {
+        "応募締切済候補",
+        "過去開催候補"
+    }
+
+    def pack_dates(values):
+        return [
+            {
+                "date": d.isoformat(),
+                "year_confirmed": bool(known)
+            }
+            for d, known in values
+        ]
+
+    for url, item in candidates.items():
+        if item["status"] in excluded:
+            continue
+
+        if urlparse(url).scheme not in ("http", "https"):
+            continue
+
+        links = []
+
+        for (source, link), (_, label) in APPLICATIONS.items():
+            if source != url:
+                continue
+
+            if urlparse(link).scheme not in ("http", "https"):
+                continue
+
+            links.append({
+                "label": label,
+                "url": link
+            })
+
+        info = item["info"]
+
+        rows.append({
+            "id": hashlib.sha256(
+                url.encode("utf-8")
+            ).hexdigest()[:20],
+            "region": item["region"],
+            "source": item["source"],
+            "title": item["title"],
+            "reason": item["reason"],
+            "url": url,
+            "event_dates": pack_dates(info["events"]),
+            "start_dates": pack_dates(info["starts"]),
+            "deadline_dates": pack_dates(info["deadlines"]),
+            "application_links": links,
+            "status": item["status"],
+            "body_checked": item["checked"],
+            "verified": False
+        })
+
+    payload = {
+        "schema_version": 1,
+        "updated_at": datetime.now(
+            ZoneInfo("Asia/Tokyo")
+        ).isoformat(timespec="seconds"),
+        "source_total": len(SOURCES),
+        "source_connected": connected,
+        "pages_checked": page_count,
+        "candidate_count": len(rows),
+        "items": rows
+    }
+
+    path = Path("auto-results.json")
+    temp = path.with_suffix(".tmp")
+
+    temp.write_text(
+        json.dumps(
+            payload,
+            ensure_ascii=False,
+            indent=2
+        ) + "\n",
+        encoding="utf-8"
+    )
+
+    temp.replace(path)
+
+    print("\n[JSON SAVED]", path, len(rows), "件")
+
 
 if __name__ == "__main__":
     main()
