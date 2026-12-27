@@ -1,8 +1,7 @@
 from datetime import datetime, date, timedelta
 from zoneinfo import ZoneInfo
-from urllib.request import Request, urlopen
-from urllib.request import HTTPRedirectHandler, build_opener
-from urllib.parse import urljoin, urlparse, urldefrag
+from urllib.request import Request, urlopen, HTTPRedirectHandler, build_opener
+from urllib.parse import urljoin, urlparse, urldefrag, parse_qsl
 from urllib.robotparser import RobotFileParser
 from html.parser import HTMLParser
 from collections import deque, Counter
@@ -11,196 +10,183 @@ import time
 import unicodedata
 
 SOURCES = [
-    ("大阪府", "スポーツ大阪",
-     "https://sports.pref.osaka.jp/"),
-    ("兵庫県", "神戸ストークス",
-     "https://www.storks.jp/news/?contents_type=4"),
-    ("京都府", "京都ハンナリーズ",
-     "https://hannaryz.jp/news/"),
-    ("奈良県", "奈良クラブ",
-     "https://naraclub.jp/news"),
-    ("滋賀県", "滋賀レイクス市民招待",
-     "https://shigalakes.com/ticket/citizen_invitation/"),
-    ("和歌山県", "アルテリーヴォ和歌山",
-     "https://www.arterivo.com/news/"),
-    ("大阪府", "大阪市競技スポーツ",
-     "https://www.city.osaka.lg.jp/keizaisenryaku/category/3021-5-6-0-0-0-0-0-0-0.html"),
-    ("関西全域", "関西学生サッカー連盟",
-     "https://www.jufa-kansai.jp/"),
-    ("滋賀県", "滋賀レイクス",
-     "https://shigalakes.com/news/"),
-    ("大阪府", "大阪府公式",
-     "https://www.pref.osaka.lg.jp/"),
-    ("兵庫県", "兵庫県公式",
-     "https://web.pref.hyogo.lg.jp/"),
-    ("京都府", "京都府公式",
-     "https://www.pref.kyoto.jp/"),
-    ("奈良県", "奈良県公式",
-     "https://www.pref.nara.jp/"),
-    ("滋賀県", "滋賀県公式",
-     "https://www.pref.shiga.lg.jp/"),
-    ("和歌山県", "和歌山県公式",
-     "https://www.pref.wakayama.lg.jp/")
+    ("大阪府", "スポーツ大阪", "https://sports.pref.osaka.jp/"),
+    ("兵庫県", "神戸ストークス", "https://www.storks.jp/news/?contents_type=4"),
+    ("京都府", "京都ハンナリーズ", "https://hannaryz.jp/news/"),
+    ("奈良県", "奈良クラブ", "https://naraclub.jp/news"),
+    ("滋賀県", "滋賀レイクス市民招待", "https://shigalakes.com/ticket/citizen_invitation/"),
+    ("和歌山県", "アルテリーヴォ和歌山", "https://www.arterivo.com/news/"),
+    ("大阪府", "大阪市競技スポーツ", "https://www.city.osaka.lg.jp/keizaisenryaku/category/3021-5-6-0-0-0-0-0-0-0.html"),
+    ("関西全域", "関西学生サッカー連盟", "https://www.jufa-kansai.jp/"),
+    ("滋賀県", "滋賀レイクス", "https://shigalakes.com/news/"),
+    ("大阪府", "大阪府公式", "https://www.pref.osaka.lg.jp/"),
+    ("兵庫県", "兵庫県公式", "https://web.pref.hyogo.lg.jp/"),
+    ("京都府", "京都府公式", "https://www.pref.kyoto.jp/"),
+    ("奈良県", "奈良県公式", "https://www.pref.nara.jp/"),
+    ("滋賀県", "滋賀県公式", "https://www.pref.shiga.lg.jp/"),
+    ("和歌山県", "和歌山県公式", "https://www.pref.wakayama.lg.jp/")
 ]
 
-SPORTS = [
-    "スポーツ", "体育", "競技", "観戦",
-    "サッカー", "野球", "バスケット",
-    "バレー", "ラグビー", "陸上",
-    "テニス", "卓球", "柔道", "剣道",
-    "水泳", "バドミントン", "ハンドボール",
-    "ホッケー", "相撲", "レスリング",
-    "アーチェリー", "体操", "ボクシング",
-    "フェンシング", "自転車", "スケート",
-    "アメフト", "フットサル", "ソフトボール",
-    "試合", "選手権", "リーグ", "大会",
-    "ゴルフ", "空手", "ボウリング", "馬術",
-    "パラスポーツ", "駅伝", "マラソン",
-    "ローイング", "カヌー", "セーリング",
-    "ホームゲーム", "ホーム戦",
-    "キックオフ", "対戦", "招待デー",
-    "チケット", "市民招待", "府民招待"
-]
+SPORTS = "スポーツ 体育 競技 観戦 サッカー 野球 バスケット バレー ラグビー 陸上 テニス 卓球 柔道 剣道 水泳 バドミントン ハンドボール ホッケー 相撲 レスリング アーチェリー 体操 ボクシング フェンシング 自転車 スケート アメフト フットサル ソフトボール 試合 選手権 リーグ 大会 ゴルフ 空手 ボウリング 馬術 パラスポーツ 駅伝 マラソン ローイング カヌー セーリング ホームゲーム ホーム戦 キックオフ 対戦 チケット 招待".split()
 
-FREE = [
-    "観戦無料", "無料観戦", "無料招待",
-    "観戦招待", "入場無料", "入場料無料",
-    "観戦料無料", "観覧無料", "観戦自由",
-    "入場自由", "入場料不要", "観戦料不要",
-    "無料で観戦", "無料でご観戦",
-    "無料でご招待", "無料・有観客",
-    "観戦チケットプレゼント",
-    "市民招待", "町民招待", "府民招待"
-]
+EXCLUDE = "予防接種 抗体検査 業務委託 入札 プロポーザル 表敬訪問 無料相談 健康診断 講演会 無料体験 スポーツ教室 選手育成 タレント発掘 指導者講習 ボランティア募集 スポーツ体験 パブリックコメント オーディション 選手募集 試合結果 実施レポート グッズ販売 契約更新 移籍 写真撮影 サイン会 無料配信 配信のみ".split()
 
-EXCLUDE = [
-    "予防接種", "抗体検査",
-    "業務委託", "入札", "プロポーザル",
-    "表敬訪問", "無料相談", "健康診断",
-    "講演会", "無料体験", "スポーツ教室",
-    "選手育成", "タレント発掘",
-    "指導者講習", "ボランティア募集",
-    "スポーツ体験", "パブリックコメント",
-    "オーディション", "選手募集",
-    "試合結果", "実施レポート",
-    "グッズ販売", "契約更新", "移籍",
-    "写真撮影", "サイン会",
-    "無料配信", "配信のみ"
-]
-
-EVENT_WORDS = [
-    "開催日", "開催日時", "開催期間",
-    "試合日", "試合日時", "対象試合",
-    "競技日程", "大会日程", "試合日程",
-    "開催予定", "日時", "キックオフ",
-    "試合開始", "TIP OFF"
-]
-
-DEADLINE_WORDS = [
-    "締切", "締め切り", "応募期限",
-    "申込期限", "申込み期限",
-    "申込締切", "応募締切",
-    "申請期限", "受付期限"
-]
-
-PERIOD_WORDS = [
-    "募集期間", "申込期間",
-    "応募期間", "受付期間",
-    "申込受付期間", "応募受付期間"
-]
-
-START_WORDS = [
-    "応募開始", "募集開始",
-    "受付開始", "申込開始"
-]
-
-UPDATE_WORDS = [
-    "更新日", "掲載日", "公開日",
-    "発表日", "最終更新"
-]
-
-AGENT = "KansaiSportsCollector/1.0"
-ROBOTS = {}
-LAST_ACCESS = {}
-
-MAX_PAGES = 12
-MAX_DEPTH = 3
-MAX_RUNTIME = 210
-
-TODAY = datetime.now(
-    ZoneInfo("Asia/Tokyo")
-).date()
-
-LIMIT_DATE = TODAY + timedelta(days=90)
-
-DATE_PATTERN = re.compile(
-    r"(?:(?P<y>20\d{2})\s*年\s*"
-    r"|令和\s*(?P<r>元|\d+)\s*年\s*)?"
-    r"(?P<m>\d{1,2})\s*月\s*"
-    r"(?P<d>\d{1,2})\s*日"
-    r"|(?P<ys>20\d{2})[/-]"
-    r"(?P<ms>\d{1,2})[/-]"
-    r"(?P<ds>\d{1,2})"
+FREE = re.compile(
+    r"観戦無料|無料観戦|無料招待|観戦招待|入場無料|入場料無料|観戦料無料|観覧無料|観戦自由|入場自由|入場料不要|観戦料不要|無料・有観客|観戦チケット.{0,8}プレゼント|(?:観戦|観覧|入場|チケット).{0,15}無料|無料.{0,15}(?:観戦|観覧|入場|チケット|招待)|(?:市民|区民|町民|府民|県民)招待"
 )
 
+CHILD = re.compile(r"未就学|乳幼児|幼児|膝上|ひざ上|小学生未満")
 
-def normalize(text):
-    return unicodedata.normalize("NFKC", text)
+OUTSIDE = re.compile(
+    r"愛知[・、/ ]*名古屋|(?:会場|開催地)[:： ]*(?:東京都|愛知県|名古屋市|岡山県|広島県|三重県|福井県|徳島県|香川県|福岡県|北海道|沖縄県)"
+)
+
+GENERAL = re.compile(
+    r"観戦ガイド|観戦ルール|観戦マナー|チケット情報|チケット購入|チケット販売|料金案内|ニュース一覧|お知らせ一覧|文化・スポーツ・生涯学習|スポーツ・野外活動に関する取り組み|ユース試合日程"
+)
+
+AGENT = "KansaiSportsCollector/1.0"
+ROBOTS, LAST_ACCESS = {}, {}
+
+MAX_PAGES, MAX_DEPTH, MAX_RUNTIME = 12, 3, 210
+
+TODAY = datetime.now(ZoneInfo("Asia/Tokyo")).date()
+LIMIT = TODAY + timedelta(days=90)
 
 
-def contains(text, words):
-    return any(word in text for word in words)
+def norm(s):
+    return unicodedata.normalize("NFKC", s)
 
 
-class PageParser(HTMLParser):
+def has(s, words):
+    return any(w in s for w in words)
+
+
+def evidence(s):
+    for line in re.split(r"[\n。！？]", norm(s)):
+        line = re.sub(r"\s+", "", line)
+
+        if has(line, EXCLUDE) or "無料ではありません" in line:
+            continue
+
+        if CHILD.search(line) and not re.search(
+            r"(無料招待|観戦招待|招待企画)", line
+        ):
+            continue
+
+        m = FREE.search(line)
+
+        if m:
+            return line[max(0, m.start()-50):m.end()+65]
+
+    return ""
+
+
+def is_listing(url, title):
+    p = urlparse(url)
+    path = p.path.lower().rstrip("/")
+
+    if "/category/" in path or path in (
+        "", "/news", "/topics", "/event", "/events"
+    ):
+        return True
+
+    if any(
+        k in ("year", "month", "page", "contents_type")
+        for k, v in parse_qsl(p.query)
+    ):
+        return True
+
+    if GENERAL.search(title) and not evidence(title):
+        return True
+
+    return False
+
+
+class Parser(HTMLParser):
     def __init__(self):
         super().__init__()
         self.links = []
         self.parts = []
+        self.main = []
+        self.article = []
+        self.stack = []
         self.href = None
         self.anchor = []
-        self.hidden = 0
+        self.h1 = []
 
     def handle_starttag(self, tag, attrs):
-        if tag in ("script", "style"):
-            self.hidden += 1
+        a = dict(attrs)
+
+        if tag not in (
+            "br", "hr", "img", "input", "meta",
+            "link", "source", "area", "base",
+            "wbr", "embed", "col", "param", "track"
+        ):
+            self.stack.append(tag)
 
         if tag == "a":
-            self.href = dict(attrs).get("href")
+            self.href = a.get("href")
             self.anchor = []
 
         if tag in (
             "p", "div", "br", "li", "tr",
-            "h1", "h2", "h3", "dt", "dd"
+            "h1", "h2", "h3", "dt", "dd", "section"
         ):
-            self.parts.append("\n")
+            self.add("\n")
 
-    def handle_data(self, data):
-        if self.hidden:
+        if tag in ("td", "th"):
+            self.add(" ")
+
+    def add(self, s):
+        if any(
+            t in self.stack
+            for t in (
+                "script", "style", "noscript",
+                "nav", "footer", "header", "aside"
+            )
+        ):
             return
 
-        self.parts.append(data)
+        self.parts.append(s)
 
+        if "main" in self.stack:
+            self.main.append(s)
+
+        if "article" in self.stack:
+            self.article.append(s)
+
+    def handle_data(self, s):
         if self.href:
-            self.anchor.append(data)
+            self.anchor.append(s)
+
+        if "h1" in self.stack:
+            self.h1.append(s)
+
+        self.add(s)
 
     def handle_endtag(self, tag):
-        if tag in ("script", "style"):
-            self.hidden = max(0, self.hidden - 1)
-
         if tag == "a":
             if self.href:
-                title = " ".join(
-                    "".join(self.anchor).split()
+                title = norm(
+                    " ".join("".join(self.anchor).split())
                 )
 
                 if title:
-                    self.links.append(
-                        (normalize(title), self.href)
-                    )
+                    self.links.append((title, self.href))
 
             self.href = None
             self.anchor = []
+
+        if tag in self.stack:
+            i = len(self.stack)-1-self.stack[::-1].index(tag)
+            del self.stack[i:]
+
+        if tag in (
+            "p", "div", "li", "tr", "h1",
+            "h2", "h3", "dt", "dd", "section"
+        ):
+            self.add("\n")
 
 
 def allowed(url):
@@ -227,7 +213,6 @@ def allowed(url):
             if getattr(e, "code", None) == 404:
                 rp.parse([])
             else:
-                print("[ROBOTS ERROR]", root, e)
                 ROBOTS[root] = None
                 return False
 
@@ -235,502 +220,383 @@ def allowed(url):
 
     rp = ROBOTS[root]
 
-    return bool(
-        rp and rp.can_fetch(AGENT, url)
-    )
+    return bool(rp and rp.can_fetch(AGENT, url))
 
 
 def wait_access(url):
     p = urlparse(url)
     root = p.scheme + "://" + p.netloc
-    rp = ROBOTS.get(root)
+    rp = ROBOTS[root]
 
-    delay = 2
+    delay = max(2, rp.crawl_delay(AGENT) or 0)
+    rate = rp.request_rate(AGENT)
 
-    if rp:
-        delay = max(
-            delay,
-            rp.crawl_delay(AGENT) or 0
-        )
-
-        rate = rp.request_rate(AGENT)
-
-        if rate and rate.requests:
-            delay = max(
-                delay,
-                rate.seconds / rate.requests
-            )
+    if rate and rate.requests:
+        delay = max(delay, rate.seconds/rate.requests)
 
     if delay > 20:
-        raise RuntimeError(
-            "Crawl delay too long for this run"
-        )
+        raise RuntimeError("Crawl delay too long")
 
-    elapsed = time.monotonic() - LAST_ACCESS.get(
-        root, 0
-    )
-
-    if elapsed < delay:
-        time.sleep(delay - elapsed)
+    time.sleep(max(
+        0,
+        delay-(time.monotonic()-LAST_ACCESS.get(root, 0))
+    ))
 
     LAST_ACCESS[root] = time.monotonic()
 
 
-class SafeRedirect(HTTPRedirectHandler):
+class Redirect(HTTPRedirectHandler):
     def redirect_request(
-        self, req, fp, code, msg,
-        headers, newurl
+        self, req, fp, code, msg, headers, newurl
     ):
-        if urlparse(newurl).scheme not in (
-            "http", "https"
+        if (
+            urlparse(newurl).scheme not in ("http", "https")
+            or not allowed(newurl)
         ):
-            raise RuntimeError(
-                "Unsupported redirect"
-            )
-
-        if not allowed(newurl):
-            raise RuntimeError(
-                "Redirect restricted by robots.txt"
-            )
+            raise RuntimeError("Redirect restricted")
 
         wait_access(newurl)
 
         return super().redirect_request(
-            req, fp, code, msg,
-            headers, newurl
+            req, fp, code, msg, headers, newurl
         )
 
 
-OPENER = build_opener(SafeRedirect())
+OPENER = build_opener(Redirect())
 
 
 def get_page(url):
     if not allowed(url):
-        raise RuntimeError(
-            "robots.txt restricted or unavailable"
-        )
+        raise RuntimeError("robots.txt restricted or unavailable")
 
     wait_access(url)
 
-    req = Request(
-        url,
-        headers={"User-Agent": AGENT}
-    )
+    req = Request(url, headers={"User-Agent": AGENT})
 
-    with OPENER.open(req, timeout=8) as response:
-        content_type = response.headers.get_content_type()
-
-        if content_type not in (
+    with OPENER.open(req, timeout=8) as r:
+        if r.headers.get_content_type() not in (
             "text/html", "application/xhtml+xml"
         ):
-            raise RuntimeError("Not an HTML page")
+            raise RuntimeError("Not HTML")
 
-        data = response.read(3000000)
-        charset = response.headers.get_content_charset()
-        base = response.geturl()
+        raw = r.read(3000000)
+        base = r.geturl()
+        charset = r.headers.get_content_charset()
 
-    if charset:
-        html = data.decode(
-            charset, errors="replace"
-        )
-    else:
-        try:
-            html = data.decode("utf-8")
-        except UnicodeDecodeError:
-            html = data.decode(
-                "cp932", errors="replace"
-            )
+    try:
+        html = raw.decode(charset or "utf-8")
+    except (ValueError, LookupError):
+        html = raw.decode("cp932", errors="replace")
 
-    parser = PageParser()
-    parser.feed(html)
+    p = Parser()
+    p.feed(html)
 
     links = []
 
-    for title, href in parser.links:
-        full = urldefrag(
-            urljoin(base, href)
-        )[0]
+    for title, href in p.links:
+        full = urldefrag(urljoin(base, href))[0]
 
-        if urlparse(full).scheme in (
-            "http", "https"
-        ):
+        if urlparse(full).scheme in ("http", "https"):
             links.append((title, full))
 
-    body = normalize(" ".join(parser.parts))
+    body = norm("".join(p.main or p.parts))
+    article = norm("".join(p.article))
 
-    return links, body
+    if len(article.strip()) > 100:
+        body = article
 
-
-def find_evidence(text):
-    for line in re.split(
-        r"[\n。！？]", normalize(text)
-    ):
-        compact = re.sub(r"\s+", "", line)
-
-        if contains(compact, EXCLUDE):
-            continue
-
-        if "無料ではありません" in compact:
-            continue
-
-        for word in FREE:
-            if word in compact:
-                pos = compact.index(word)
-
-                return compact[
-                    max(0, pos - 60):pos + 80
-                ]
-
-        match = re.search(
-            r"(観戦|観覧|入場|チケット).{0,20}無料"
-            r"|無料.{0,20}(観戦|観覧|入場|チケット)",
-            compact
-        )
-
-        if match:
-            return compact[
-                max(0, match.start() - 40):
-                match.end() + 40
-            ]
-
-    return ""
+    return links, body, norm(" ".join(p.h1).strip()), base
 
 
-def extract_dates(text):
-    text = normalize(text)
-    results = []
+PAT = re.compile(
+    r"(?:(?P<y>20\d{2})\s*年\s*|令和\s*(?P<r>元|\d+)\s*年\s*)?"
+    r"(?P<m>\d{1,2})\s*月\s*(?P<d>\d{1,2})\s*日"
+    r"|(?P<ys>20\d{2})[./-](?P<ms>\d{1,2})[./-](?P<ds>\d{1,2})"
+)
+
+
+def dates(s):
+    out = []
     prev = None
     end = 0
+    s = norm(s)
 
-    for match in DATE_PATTERN.finditer(text):
-        g = match.groupdict()
-
+    for m in PAT.finditer(s):
+        g = m.groupdict()
         y = g["y"] or g["ys"]
-        m = int(g["m"] or g["ms"])
-        d = int(g["d"] or g["ds"])
 
         if g["r"]:
             y = 2018 + (
-                1 if g["r"] == "元"
-                else int(g["r"])
+                1 if g["r"] == "元" else int(g["r"])
             )
 
-        explicit = y is not None
+        mo = int(g["m"] or g["ms"])
+        day = int(g["d"] or g["ds"])
 
-        bridge = text[end:match.start()]
+        bridge = s[end:m.start()]
 
         if (
-            not explicit
-            and prev
-            and prev[1]
+            not y and prev and prev[1]
             and re.fullmatch(
-                r"\s*(?:\([^)]*\))?\s*"
-                r"(?:[-–—~〜～]|から|・|、|及び|および|と)"
-                r"\s*",
+                r"\s*(?:\([^)]*\))?\s*(?:[-–—~〜～]|から|・|、|及び|および|と)\s*",
                 bridge
             )
         ):
-            rollover = (
-                m < prev[0].month
-                and bool(
-                    re.search(
-                        r"[-–—~〜～]|から",
-                        bridge
-                    )
-                )
+            y = prev[0].year + int(
+                mo < prev[0].month
+                and bool(re.search(r"[-–—~〜～]|から", bridge))
             )
 
-            y = prev[0].year + int(rollover)
-            explicit = True
-
         try:
-            if explicit:
-                selected = date(int(y), m, d)
-            else:
-                possible = []
+            if y:
+                item = date(int(y), mo, day), True
 
-                for year in range(
-                    TODAY.year - 1,
-                    TODAY.year + 2
-                ):
+            else:
+                options = []
+
+                for yr in range(TODAY.year-1, TODAY.year+2):
                     try:
-                        possible.append(
-                            date(year, m, d)
-                        )
+                        options.append(date(yr, mo, day))
                     except ValueError:
                         pass
 
-                if not possible:
+                if not options:
                     continue
 
-                selected = min(
-                    possible,
-                    key=lambda v: abs(
-                        (v - TODAY).days
-                    )
-                )
+                item = min(
+                    options,
+                    key=lambda d: abs((d-TODAY).days)
+                ), False
 
         except ValueError:
             continue
 
-        prev = (selected, explicit)
-        end = match.end()
+        if item not in out:
+            out.append(item)
 
-        if prev not in results:
-            results.append(prev)
+        prev, end = item, m.end()
 
-    return results
+    return out
 
 
-def extract_context_dates(text):
+EVENT = re.compile(
+    r"開催日時?|開催期間|試合日時?|対象試合|競技日程|大会日程|試合日程|キックオフ|試合開始|TIP[ -]?OFF|開催します|開催される|^日時"
+)
+
+DEAD = re.compile(
+    r"締切|締め切り|締め?切り|応募期限|申込(?:み)?期限|受付期限"
+)
+
+START = re.compile(
+    r"応募開始|募集開始|受付開始|申込開始"
+)
+
+PERIOD = re.compile(
+    r"(?:募集|応募|申込(?:み)?|受付)期間"
+)
+
+UPDATE = re.compile(
+    r"更新日|掲載日|公開日|発表日|最終更新"
+)
+
+
+def context_dates(title, body):
+    result = {
+        "events": [],
+        "deadlines": [],
+        "starts": []
+    }
+
+    for m in re.finditer(
+        r"[【\[]([^】\]]+)[】\]]", norm(title)
+    ):
+        if DEAD.search(m[1]):
+            result["deadlines"] += dates(m[1])
+
     lines = [
-        line.strip()
-        for line in re.split(
-            r"[\n。！？]", normalize(text)
-        )
-        if line.strip()
+        s.strip()
+        for s in re.split(r"[\n。！？]", norm(body))
+        if s.strip()
     ]
 
-    events = []
-    deadlines = []
-    starts = []
-
-    all_labels = (
-        EVENT_WORDS + DEADLINE_WORDS
-        + PERIOD_WORDS + START_WORDS
-        + UPDATE_WORDS
-    )
-
     for i, line in enumerate(lines):
-
-        if contains(line, UPDATE_WORDS):
+        if UPDATE.search(line):
             continue
 
-        period = contains(
-            line, PERIOD_WORDS
-        )
+        labels = [
+            bool(p.search(line))
+            for p in (EVENT, DEAD, START, PERIOD)
+        ]
 
-        deadline = contains(
-            line, DEADLINE_WORDS
-        )
+        if sum(labels) != 1:
+            continue
 
-        start = contains(
-            line, START_WORDS
-        )
+        ds = dates(line)
 
-        event = contains(
-            line, EVENT_WORDS
-        )
-
-        if not (
-            period or deadline or start or event
+        if (
+            not ds and i+1 < len(lines)
+            and PAT.match(lines[i+1])
         ):
-            if re.search(
-                r"開催される|開催します|開催予定",
-                line
-            ):
-                event = True
-            else:
-                continue
+            ds = dates(lines[i+1])
 
-        dates = extract_dates(line)
+        if labels[3] and len(ds) == 2:
+            result["starts"].append(ds[0])
+            result["deadlines"].append(ds[-1])
 
-        if not dates and i + 1 < len(lines):
-            next_line = lines[i + 1]
+        elif labels[1]:
+            if ds:
+                result["deadlines"].append(ds[-1])
 
-            if (
-                not contains(next_line, all_labels)
-                and DATE_PATTERN.match(next_line)
-            ):
-                dates = extract_dates(next_line)
+        elif labels[2]:
+            result["starts"] += ds
 
-        if period:
-            if len(dates) == 2:
-                starts.append(dates[0])
-                deadlines.append(dates[1])
-
-        elif deadline and not event:
-            deadlines.extend(dates)
-
-        elif start and not event:
-            starts.extend(dates)
-
-        elif event and not deadline and not start:
-            events.extend(dates)
+        elif labels[0]:
+            result["events"] += ds
 
     return {
-        "events": list(dict.fromkeys(events)),
-        "deadlines": list(dict.fromkeys(deadlines)),
-        "starts": list(dict.fromkeys(starts))
+        k: list(dict.fromkeys(v))
+        for k, v in result.items()
     }
 
 
-def classify(info):
-    events = info["events"]
-    deadlines = info["deadlines"]
-    starts = info["starts"]
-
-    complete_events = (
-        bool(events)
-        and all(known for _, known in events)
+def classify(info, checked):
+    e, d, s = (
+        info[k]
+        for k in ("events", "deadlines", "starts")
     )
 
-    complete_deadlines = (
-        bool(deadlines)
-        and all(known for _, known in deadlines)
-    )
+    def known(v):
+        return bool(v) and all(k for _, k in v)
 
-    complete_starts = (
-        bool(starts)
-        and all(known for _, known in starts)
-    )
+    if known(e) and max(x for x, _ in e) < TODAY:
+        return "過去開催候補"
 
-    if complete_events:
-        if max(d for d, _ in events) < TODAY:
-            return "過去開催候補"
+    if known(d) and max(x for x, _ in d) < TODAY:
+        return "応募締切済候補"
 
-    if complete_deadlines:
-        if max(d for d, _ in deadlines) < TODAY:
-            return "応募締切済候補"
+    if not checked:
+        return "日付要確認"
 
-    if complete_starts:
-        if min(d for d, _ in starts) > TODAY:
-            return "受付開始前候補"
+    if known(s) and min(x for x, _ in s) > TODAY:
+        return "受付開始前候補"
 
-    if complete_deadlines:
-        if max(d for d, _ in deadlines) >= TODAY:
-            if not starts or complete_starts:
-                return "応募期限内候補"
+    if (
+        known(d) and len(d) == 1
+        and d[0][0] >= TODAY
+        and (not s or known(s))
+    ):
+        return "応募期限内候補"
 
-    if complete_events:
-        if any(
-            TODAY <= d <= LIMIT_DATE
-            for d, _ in events
-        ):
+    if known(e):
+        if any(TODAY <= x <= LIMIT for x, _ in e):
             return "今後90日以内"
 
-        if min(d for d, _ in events) > LIMIT_DATE:
+        if min(x for x, _ in e) > LIMIT:
             return "90日より先"
 
     return "日付要確認"
 
 
-def show_dates(items):
-    if not items:
-        return "未確認"
-
+def show(ds):
     return ", ".join(
-        d.isoformat() + (
-            "" if known else "（年推定）"
-        )
-        for d, known in items
+        str(d) + ("" if k else "（年推定）")
+        for d, k in ds
+    ) or "未確認"
+
+
+def key(title):
+    t = re.sub(
+        r"^\s*20\d{2}[./-]\d{1,2}[./-]\d{1,2}\s*",
+        "", norm(title)
     )
 
-
-def priority(title):
-    if find_evidence(title):
-        return 0
-
-    if contains(
-        title,
-        ["観戦", "招待", "チケット",
-         "ホームゲーム", "試合日程"]
-    ):
-        return 1
-
-    return 2
+    return re.sub(r"\s+", "", t).strip("！!。")
 
 
 def main():
-    started = time.monotonic()
+    clock = time.monotonic()
 
-    print("Kansai Sports Collector")
-    print("Expanded Search Edition")
-    print(
-        "Search period:",
-        TODAY, "-", LIMIT_DATE
-    )
-    print("Sources:", len(SOURCES))
+    print("Kansai Sports Collector - Precision Filter Edition")
+    print("Search period:", TODAY, "-", LIMIT)
 
-    candidates = {}
-    related = set()
+    states = [
+        dict(
+            region=r, name=n, url=u,
+            host=urlparse(u).netloc,
+            q=deque([(u, 0, n)]),
+            seen={u},
+            attempts=0,
+            checked=0,
+            connected=False
+        )
+        for r, n, u in SOURCES
+    ]
+
+    found = {}
     fetched = {}
-    total_pages = 0
+    related = set()
+    rejects = Counter()
 
-    states = []
+    def add(s, title, url, body, checked):
+        if is_listing(url, title):
+            rejects["一覧・案内"] += 1
+            found.pop(url, None)
+            return
 
-    for region, name, url in SOURCES:
-        states.append({
-            "region": region,
-            "name": name,
-            "url": url,
-            "host": urlparse(url).netloc,
-            "queue": deque([(url, 0, name)]),
-            "visited": {url},
-            "attempts": 0,
-            "checked": 0,
-            "connected": False
-        })
+        if OUTSIDE.search(title) or OUTSIDE.search(body):
+            rejects["地域外候補"] += 1
+            found.pop(url, None)
+            return
 
-    def add_candidate(
-        state, title, url,
-        reason, body, checked
-    ):
-        old = candidates.get(url)
+        reason = evidence(title) or evidence(body)
 
-        if old and (
-            old["checked"] or not checked
+        if not reason or has(title, EXCLUDE):
+            if checked:
+                found.pop(url, None)
+            return
+
+        if not (has(title, SPORTS) or has(reason, SPORTS)):
+            return
+
+        if (
+            url in found
+            and found[url]["checked"]
+            and not checked
         ):
             return
 
-        info = extract_context_dates(body)
+        info = context_dates(title, body)
 
-        candidates[url] = {
-            "region": state["region"],
-            "source": state["name"],
-            "title": title,
-            "reason": reason,
-            "info": info,
-            "dates": extract_dates(body)[:15],
-            "checked": checked,
-            "status": classify(info)
-        }
+        found[url] = dict(
+            region=s["region"],
+            source=s["name"],
+            title=title,
+            reason=reason,
+            info=info,
+            checked=checked,
+            status=classify(info, checked)
+        )
 
-    while (
-        time.monotonic() - started
-        < MAX_RUNTIME
-    ):
+    while time.monotonic()-clock < MAX_RUNTIME:
         active = False
 
         for s in states:
-
-            if (
-                time.monotonic() - started
-                >= MAX_RUNTIME
-            ):
+            if time.monotonic()-clock >= MAX_RUNTIME:
                 break
 
-            if not s["queue"]:
-                continue
-
-            if s["attempts"] >= MAX_PAGES:
+            if not s["q"] or s["attempts"] >= MAX_PAGES:
                 continue
 
             active = True
 
-            url, depth, title = (
-                s["queue"].popleft()
-            )
-
+            url, depth, title = s["q"].popleft()
             s["attempts"] += 1
 
             try:
-                if url in fetched:
-                    links, body = fetched[url]
-                else:
-                    links, body = get_page(url)
-                    fetched[url] = (links, body)
-                    total_pages += 1
+                if url not in fetched:
+                    fetched[url] = get_page(url)
+
+                links, body, h1, base = fetched[url]
 
             except Exception as e:
                 print("[SKIP]", s["name"], e)
@@ -743,97 +609,89 @@ def main():
 
             print("[PAGE]", s["name"], title)
 
-            if depth > 0 or "市民招待" in title:
-                evidence = find_evidence(body)
-
-                if evidence and not contains(
-                    title, EXCLUDE
-                ):
-                    add_candidate(
-                        s, title, url,
-                        evidence,
-                        title + "\n" + body,
-                        True
-                    )
+            if depth > 0 or evidence(title):
+                add(
+                    s,
+                    h1 if h1 and has(h1, SPORTS) else title,
+                    base, body, True
+                )
 
             next_pages = []
 
-            for link_title, link in links:
-
-                if contains(
-                    link_title, EXCLUDE
-                ):
+            for name, link in links:
+                if has(name, EXCLUDE):
                     continue
 
-                evidence = find_evidence(
-                    link_title
-                )
+                ev = evidence(name)
 
-                if not (
-                    contains(link_title, SPORTS)
-                    or evidence
-                ):
+                if not (has(name, SPORTS) or ev):
                     continue
 
                 related.add(link)
 
-                if evidence:
-                    add_candidate(
-                        s, link_title, link,
-                        evidence, link_title,
-                        False
-                    )
-
-                if depth >= MAX_DEPTH:
-                    continue
-
-                if link in s["visited"]:
-                    continue
+                if ev and not is_listing(link, name):
+                    add(s, name, link, "", False)
 
                 if (
-                    urlparse(link).netloc
-                    != s["host"]
+                    depth >= MAX_DEPTH
+                    or link in s["seen"]
+                    or urlparse(link).netloc != s["host"]
                 ):
                     continue
 
                 if urlparse(link).path.lower().endswith(
-                    (".pdf", ".zip", ".xlsx",
-                     ".docx", ".jpg", ".png",
-                     ".mp4")
+                    (".pdf", ".zip", ".xlsx", ".docx",
+                     ".jpg", ".png", ".mp4")
                 ):
                     continue
 
-                s["visited"].add(link)
+                s["seen"].add(link)
 
-                next_pages.append((
-                    priority(link_title),
-                    link, depth + 1,
-                    link_title
-                ))
-
-            next_pages.sort(
-                key=lambda v: v[0]
-            )
-
-            for _, link, level, text in next_pages:
-                s["queue"].append(
-                    (link, level, text)
+                rank = (
+                    0 if ev
+                    else 1 if has(
+                        name,
+                        ["招待", "観戦", "チケット", "試合日程"]
+                    )
+                    else 2
                 )
+
+                next_pages.append(
+                    (rank, link, depth+1, name)
+                )
+
+            for _, link, level, name in sorted(
+                next_pages, key=lambda x: x[0]
+            ):
+                s["q"].append((link, level, name))
 
         if not active:
             break
 
-    connected = sum(
-        s["connected"] for s in states
-    )
+    unique = {}
+
+    for url, item in found.items():
+        k = key(item["title"])
+        old = unique.get(k)
+
+        if old and old[1]["checked"] >= item["checked"]:
+            rejects["重複"] += 1
+            continue
+
+        if old:
+            rejects["重複"] += 1
+
+        unique[k] = (url, item)
+
+    candidates = dict(unique.values())
+    connected = sum(s["connected"] for s in states)
 
     print("\n===== SOURCE SUMMARY =====")
 
     for s in states:
         print(
-            s["region"], s["name"],
-            "成功" if s["connected"]
-            else "未取得",
+            s["name"],
+            "成功" if s["connected"] else "未取得",
             "Pages:", s["checked"]
         )
 
@@ -848,92 +706,51 @@ def main():
     ]
 
     counts = Counter(
-        item["status"]
-        for item in candidates.values()
+        i["status"] for i in candidates.values()
     )
 
     print("\n===== FINAL RESULT =====")
 
-    print(
-        "Connection result:",
-        str(connected) + "/" + str(len(SOURCES))
-    )
-
-    print("Total pages checked:", total_pages)
+    print("Connection result:", f"{connected}/{len(SOURCES)}")
+    print("Total pages checked:", len(fetched))
     print("Total sports links:", len(related))
     print("Total candidate links:", len(candidates))
+    print("除外・重複検出:", dict(rejects))
 
-    for group in groups:
-        print(group + ":", counts[group])
+    for g in groups:
+        print(g + ":", counts[g])
 
     print("\n===== CANDIDATE LIST =====")
 
-    excluded = [
-        "過去開催候補",
-        "応募締切済候補"
-    ]
+    no = 0
 
-    number = 0
-
-    for group in groups:
-
-        if group in excluded:
+    for g in groups:
+        if g in ("応募締切済候補", "過去開催候補"):
             continue
 
-        print("\n---", group, "---")
+        print("\n---", g, "---")
 
-        for url, item in candidates.items():
-
-            if item["status"] != group:
+        for url, i in candidates.items():
+            if i["status"] != g:
                 continue
 
-            number += 1
-            info = item["info"]
+            no += 1
 
-            print("\nNo.", number)
-            print("地域候補:", item["region"])
-            print("情報源:", item["source"])
-            print("名称:", item["title"])
-            print("検出理由:", item["reason"])
-
-            print(
-                "開催日候補:",
-                show_dates(info["events"])
-            )
-
-            print(
-                "応募開始候補:",
-                show_dates(info["starts"])
-            )
-
-            print(
-                "応募締切候補:",
-                show_dates(info["deadlines"])
-            )
-
-            print(
-                "その他の日付候補:",
-                show_dates(item["dates"])
-            )
-
-            print(
-                "本文取得:",
-                "済" if item["checked"]
-                else "未確認"
-            )
-
+            print("No.", no, i["region"], i["source"])
+            print("名称:", i["title"])
+            print("検出理由:", i["reason"])
+            print("開催日候補:", show(i["info"]["events"]))
+            print("応募開始候補:", show(i["info"]["starts"]))
+            print("応募締切候補:", show(i["info"]["deadlines"]))
+            print("本文取得:", "済" if i["checked"] else "未確認")
             print("URL:", url)
-            print("判定:", item["status"])
             print("状態: 公式情報の確認が必要")
 
     print("\n===== EXCLUDED LIST =====")
 
-    for url, item in candidates.items():
-        if item["status"] in excluded:
-            print(
-                item["status"], item["title"]
-            )
-            print(url)
+    for url, i in candidates.items():
+        if i["status"] in ("応募締切済候補", "過去開催候補"):
+            print(i["status"], i["title"], url)
 
     print("\n===== END =====")
 
