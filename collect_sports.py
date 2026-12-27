@@ -757,6 +757,140 @@ def main():
     if connected == 0:
         raise SystemExit(1)
 
+# Precision filter and application links
+_old_evidence = evidence
+_old_context_dates = context_dates
+_old_get_page = get_page
+_old_main = main
+
+FEE_ONLY = re.compile(
+    r"(?:システム|発券|決済|販売|予約|利用|事務|送付|振込)?手数料(?:は|が|も|の)?(?:無料|不要|0円)"
+    r"|(?:無料|不要|0円)(?:の)?(?:各種)?手数料"
+    r"|(?:送料|配送料)(?:は|が)?無料"
+)
+
+APP_WORDS = re.compile(
+    r"申込|申込み|申し込|申し込み|応募|エントリー"
+)
+
+EVENT_LABEL = re.compile(
+    r"開催日時?|開催期間|試合日時?|対象試合|競技日程|大会日程|試合日程|キックオフ|試合開始|TIP[ -]?OFF|^日時"
+)
+
+APPLICATIONS = {}
+
+
+def evidence(s):
+    cleaned = FEE_ONLY.sub(" ", norm(s))
+    return _old_evidence(cleaned)
+
+
+def context_dates(title, body):
+    info = _old_context_dates(title, body)
+
+    lines = [
+        x.strip()
+        for x in re.split(r"[\n。！？]", norm(body))
+        if x.strip()
+    ]
+
+    events = []
+
+    for i, line in enumerate(lines):
+        if UPDATE.search(line) or re.search(
+            r"最終更新|更新しました|掲載しました", line
+        ):
+            continue
+
+        if any(
+            p.search(line)
+            for p in (DEAD, START, PERIOD)
+        ):
+            continue
+
+        label = EVENT_LABEL.search(line)
+
+        if label:
+            suffix = line[label.end():]
+            m = PAT.search(suffix)
+
+            if m and m.start() <= 20:
+                events.extend(dates(suffix))
+
+            elif not m and len(suffix.strip(" :：")) <= 8:
+                if i+1 < len(lines) and PAT.match(lines[i+1]):
+                    events.extend(dates(lines[i+1]))
+
+        for m in PAT.finditer(line):
+            tail = line[m.end():]
+
+            if re.match(
+                r"\s*(?:\([^)]*\))?\s*(?:に)?(?:開催します|開催される|開催予定|開催|キックオフ)",
+                tail
+            ):
+                events.extend(dates(m.group()))
+
+    if not events and APP_WORDS.search(title) and evidence(title):
+        if PAT.match(norm(title)) and not DEAD.search(title):
+            events.extend(dates(title))
+
+    info["events"] = list(dict.fromkeys(events))
+
+    return info
+
+
+def get_page(url):
+    links, body, h1, base = _old_get_page(url)
+
+    page_reason = evidence(h1) or evidence(body)
+
+    if not is_listing(base, h1) and page_reason:
+        for title, link in links:
+
+            if not APP_WORDS.search(title):
+                continue
+
+            if not evidence(title) and not re.search(
+                r"(?:無料招待|観戦招待|観戦無料)",
+                page_reason
+            ):
+                continue
+
+            if re.search(
+                r"退会|取消|キャンセル|変更|ログイン",
+                title
+            ):
+                continue
+
+            APPLICATIONS.setdefault(
+                (base, link),
+                (h1 or "公式案内ページ", title)
+            )
+
+    return links, body, h1, base
+
+
+def main():
+    print("Precision Add-on: Fee and Application Filter")
+
+    APPLICATIONS.clear()
+
+    _old_main()
+
+    print("\n===== APPLICATION LINKS =====")
+    print("申込リンク候補:", len(APPLICATIONS))
+
+    for (source, link), (title, label) in list(
+        APPLICATIONS.items()
+    )[:30]:
+
+        print("\n名称:", title)
+        print("申込案内:", label)
+        print("公式案内URL:", source)
+        print("申込先URL:", link)
+        print("受付状況: 未確認")
+
+    print("\n===== APPLICATION END =====")
 
 if __name__ == "__main__":
     main()
