@@ -766,7 +766,167 @@ render();
       refresh.disabled = false;
     }
   }
+  // Favorites for automatically collected candidates
+  const favKey = 'kansaiSportsAutoFavoritesV1';
+  const favs = new Map();
 
+  const itemKey = x => String(x.id || x.url || '');
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(favKey) || '[]');
+
+    if (Array.isArray(saved)) {
+      for (const x of saved) {
+        if (x && typeof x === 'object' && itemKey(x)) {
+          favs.set(itemKey(x), x);
+        }
+      }
+    }
+  } catch (_) {}
+
+  let favOnly = false;
+
+  const favSwitch = make(
+    'button',
+    '☆ お気に入りだけ表示',
+    'favorite'
+  );
+
+  favSwitch.type = 'button';
+  favSwitch.style.margin = '8px 8px';
+
+  refresh.after(favSwitch);
+
+  const favNotice = make('p', '', 'muted');
+
+  favSwitch.after(favNotice);
+
+  function persistFavs() {
+    try {
+      localStorage.setItem(
+        favKey,
+        JSON.stringify([...favs.values()])
+      );
+
+      favNotice.textContent = '';
+
+    } catch (_) {
+      favNotice.textContent = '端末に保存できませんでした。お気に入りは今回の表示中だけ有効です。';
+    }
+  }
+
+  const baseDraw = draw;
+
+  draw = function () {
+    const live = rows;
+
+    const liveById = new Map(
+      live.map(x => [itemKey(x), x])
+    );
+
+    let changed = false;
+
+    for (const [id, x] of favs) {
+      const current = liveById.get(id);
+
+      if (
+        current &&
+        JSON.stringify(x) !== JSON.stringify(current)
+      ) {
+        favs.set(id, current);
+        changed = true;
+      }
+    }
+
+    if (changed) persistFavs();
+
+    const shown = favOnly
+      ? [...favs].map(([id, item]) =>
+          liveById.get(id) ||
+          {...item, status: '保存済み・最新一覧にない'}
+        )
+      : live;
+
+    addOptions(
+      region,
+      'すべての地域',
+      [...new Set(shown.map(x => x.region).filter(Boolean))]
+    );
+
+    addOptions(
+      state,
+      'すべての状態',
+      [...new Set(shown.map(x => x.status).filter(Boolean))]
+    );
+
+    rows = shown;
+
+    try {
+      baseDraw();
+
+      const selected = shown.filter(x =>
+        (!region.value || x.region === region.value) &&
+        (!state.value || x.status === state.value)
+      );
+
+      [...list.querySelectorAll('article.card')].forEach((card, n) => {
+        const item = selected[n];
+
+        if (!item) return;
+
+        const id = itemKey(item);
+
+        if (!id) return;
+
+        if (!liveById.has(id)) {
+          card.append(make(
+            'p',
+            '保存時の情報です。現在の開催・受付状況は未確認です。',
+            'muted'
+          ));
+        }
+
+        const btn = make(
+          'button',
+          favs.has(id)
+            ? '★ お気に入り解除'
+            : '☆ お気に入り登録',
+          'favorite'
+        );
+
+        btn.type = 'button';
+
+        btn.addEventListener('click', () => {
+          if (favs.has(id)) {
+            favs.delete(id);
+          } else {
+            favs.set(id, item);
+          }
+
+          persistFavs();
+          draw();
+        });
+
+        card.append(btn);
+      });
+
+    } finally {
+      rows = live;
+    }
+
+    favSwitch.textContent = favOnly
+      ? 'すべての自動収集情報を表示'
+      : '☆ お気に入りだけ表示（' + favs.size + '件）';
+  };
+
+  favSwitch.addEventListener('click', () => {
+    favOnly = !favOnly;
+    region.value = '';
+    state.value = '';
+    draw();
+  });
+
+  draw();
   region.addEventListener('change', draw);
   state.addEventListener('change', draw);
   refresh.addEventListener('click', load);
