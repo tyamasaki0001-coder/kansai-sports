@@ -854,6 +854,22 @@ def context_dates(title, body):
             ):
                 events.extend(dates(m.group()))
 
+    if not events:
+        text = norm(body)
+        for m in PAT.finditer(text):
+            tail = text[m.end():]
+            if re.match(
+                r"\s*(?:\([^)]*\)\s*)?(?:に)?開催(?:の|される|予定の)",
+                tail
+            ):
+                events.extend(dates(m.group()))
+
+    title = re.sub(
+        r"^\s*20\d{2}[./-]\d{1,2}[./-]\d{1,2}(?!\d)\s*",
+        "", norm(title), count=1
+    )
+
+
     if not events and APP_WORDS.search(title) and evidence(title):
         if PAT.match(norm(title)) and not DEAD.search(title):
             events.extend(dates(title))
