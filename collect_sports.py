@@ -320,6 +320,15 @@ def get_page(url):
         full = urldefrag(urljoin(base, href))[0]
         from urllib.parse import quote
         full = quote(full, safe=":/?#[]@!$&'()*+,;=%")
+        if re.fullmatch(
+            r"観戦マナー(?:[・&と]ルール)?|観戦ルール(?:[・&と]マナー)?"
+            r"|観戦規約|試合観戦約款|試合運営管理規定"
+            r"|チケット譲渡サービス|チケットリセール"
+            r"|選手一覧|スタッフ一覧",
+            norm(title).strip()
+        ):
+            continue
+
 
         if urlparse(full).scheme in ("http", "https"):
             links.append((title, full))
