@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T21:29:16+09:00",
+  "updated_at": "2026-12-28T21:45:31+09:00",
   "source_total": 30,
   "source_connected": 29,
-  "pages_checked": 282,
+  "pages_checked": 281,
   "candidate_count": 32,
   "items": [
     {
@@ -496,6 +496,30 @@
       "verified": false
     },
     {
+      "id": "c9a76d86fb5603bdb17c",
+      "region": "奈良県",
+      "source": "奈良クラブ",
+      "title": "12/6(日)開催 「近鉄リテーリングマッチデー」2026/27明治安田J3リーグ 第21節 vs FC大阪戦 試合情報",
+      "reason": "※無料でご観覧いただけます",
+      "url": "https://naraclub.jp/archives/72302",
+      "event_dates": [
+        {
+          "date": "2026-12-06",
+          "year_confirmed": false
+        },
+        {
+          "date": "2026-12-06",
+          "year_confirmed": true
+        }
+      ],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": true,
+      "verified": false
+    },
+    {
       "id": "d4550cc9955b538cc8a9",
       "region": "大阪府",
       "source": "花園近鉄ライナーズ",
@@ -571,22 +595,13 @@
       "verified": false
     },
     {
-      "id": "c9a76d86fb5603bdb17c",
-      "region": "奈良県",
-      "source": "奈良クラブ",
-      "title": "12/6(日)開催 「近鉄リテーリングマッチデー」2026/27明治安田J3リーグ 第21節 vs FC大阪戦 試合情報",
-      "reason": "※無料でご観覧いただけます",
-      "url": "https://naraclub.jp/archives/72302",
-      "event_dates": [
-        {
-          "date": "2026-12-06",
-          "year_confirmed": false
-        },
-        {
-          "date": "2026-12-06",
-          "year_confirmed": true
-        }
-      ],
+      "id": "8293940ed4e507c232e6",
+      "region": "滋賀県",
+      "source": "滋賀レイクス",
+      "title": "DISCOUNT \r\n         団体観戦",
+      "reason": "システム手数料無料!通常B.LEAGUEチケットでは1枚あたり22がかかりますが、団体観戦ならでご購入いただけます",
+      "url": "https://shigalakes.com/ticket/group/",
+      "event_dates": [],
       "start_dates": [],
       "deadline_dates": [],
       "application_links": [],
@@ -607,21 +622,6 @@
       "application_links": [],
       "status": "日付要確認",
       "body_checked": false,
-      "verified": false
-    },
-    {
-      "id": "8293940ed4e507c232e6",
-      "region": "滋賀県",
-      "source": "滋賀レイクス",
-      "title": "DISCOUNT \r\n         団体観戦",
-      "reason": "システム手数料無料!通常B.LEAGUEチケットでは1枚あたり22がかかりますが、団体観戦ならでご購入いただけます",
-      "url": "https://shigalakes.com/ticket/group/",
-      "event_dates": [],
-      "start_dates": [],
-      "deadline_dates": [],
-      "application_links": [],
-      "status": "日付要確認",
-      "body_checked": true,
       "verified": false
     },
     {
