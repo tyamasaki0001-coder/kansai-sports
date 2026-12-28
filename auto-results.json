@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T06:47:43+09:00",
-  "source_total": 15,
-  "source_connected": 14,
-  "pages_checked": 122,
-  "candidate_count": 16,
+  "updated_at": "2026-12-28T11:13:40+09:00",
+  "source_total": 24,
+  "source_connected": 23,
+  "pages_checked": 222,
+  "candidate_count": 29,
   "items": [
     {
       "id": "38e87b33478f9de100b7",
@@ -283,6 +283,80 @@
       "verified": false
     },
     {
+      "id": "dd8f25449cf40c3d87e9",
+      "region": "大阪府",
+      "source": "日本製鉄堺ブレイザーズ",
+      "title": "【大阪府民無料招待】2月20日(土)、21日(日)北海道イエロースターズ戦にて「大阪スポーツプロジェクト大阪府民招待・優待デー」を実施いたします",
+      "reason": "【大阪府民無料招待】2月20日(土)、21日(日)北海道イエロースターズ戦にて「大阪スポーツプロジェクト大阪府民招待・優待デー」を実施いたします",
+      "url": "https://www.blazers.gr.jp/web/news/2627fumins/",
+      "event_dates": [
+        {
+          "date": "2027-02-20",
+          "year_confirmed": true
+        },
+        {
+          "date": "2027-02-21",
+          "year_confirmed": true
+        }
+      ],
+      "start_dates": [
+        {
+          "date": "2026-12-19",
+          "year_confirmed": true
+        }
+      ],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "今後90日以内",
+      "body_checked": true,
+      "verified": false
+    },
+    {
+      "id": "2ac4a5aeac69f3f2ad04",
+      "region": "大阪府",
+      "source": "レッドハリケーンズ大阪",
+      "title": "ニュース 【無料ご招待】 第5節1月23日(土)  「CRTM 紅蒼燃ゆる魂のトライ」開催決定",
+      "reason": "ニュース【無料ご招待】第5節1月23日(土)「CRTM紅蒼燃ゆる魂のトライ」開催決定",
+      "url": "https://docomo-rugby.jp/news/detail.html?id=9059",
+      "event_dates": [],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": true,
+      "verified": false
+    },
+    {
+      "id": "00effe0d17708f7177df",
+      "region": "大阪府",
+      "source": "花園近鉄ライナーズ",
+      "title": "2026-12-17 その他 八尾市民招待キャンペーンのお知らせ",
+      "reason": "2026-12-17その他八尾市民招待キャンペーンのお知らせ",
+      "url": "https://hanazono-liners.jp/2026/12/17/yao-shotai/",
+      "event_dates": [
+        {
+          "date": "2027-01-09",
+          "year_confirmed": true
+        }
+      ],
+      "start_dates": [
+        {
+          "date": "2026-12-21",
+          "year_confirmed": true
+        }
+      ],
+      "deadline_dates": [
+        {
+          "date": "2027-01-08",
+          "year_confirmed": true
+        }
+      ],
+      "application_links": [],
+      "status": "応募期限内候補",
+      "body_checked": true,
+      "verified": false
+    },
+    {
       "id": "3f3e9c2c348f48959585",
       "region": "関西全域",
       "source": "関西学生サッカー連盟",
@@ -298,6 +372,36 @@
       "verified": false
     },
     {
+      "id": "37abb00b081dc0bf11df",
+      "region": "大阪府",
+      "source": "花園近鉄ライナーズ",
+      "title": "東大阪市民招待",
+      "reason": "東大阪市民招待",
+      "url": "https://hanazono-liners.jp/2026/11/20/shotai-higashiosakashi/",
+      "event_dates": [],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": false,
+      "verified": false
+    },
+    {
+      "id": "7644d7814bce15e424d0",
+      "region": "大阪府",
+      "source": "花園近鉄ライナーズ",
+      "title": "枚方市民招待",
+      "reason": "枚方市民招待",
+      "url": "https://www.city.hirakata.osaka.jp/0000053019.html",
+      "event_dates": [],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": false,
+      "verified": false
+    },
+    {
       "id": "0a59db980ca46b68ab08",
       "region": "関西全域",
       "source": "関西学生サッカー連盟",
@@ -310,6 +414,96 @@
       "application_links": [],
       "status": "日付要確認",
       "body_checked": true,
+      "verified": false
+    },
+    {
+      "id": "0abe8ac0bfb9faeb767b",
+      "region": "大阪府",
+      "source": "大阪エヴェッサ",
+      "title": "大阪エヴェッサ 応援デー | 大阪府内の対象エリアにお住まい・通学・通勤の方と、部活を頑張る小中高生を公式戦に無料ご招待",
+      "reason": "エヴェッサ応援デー|大阪府内の対象エリアにお住まい・通学・通勤の方と、部活を頑張る小中高生を公式戦に無料ご招待",
+      "url": "https://www.evessa.com/lp/hometown_supportday/",
+      "event_dates": [],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": true,
+      "verified": false
+    },
+    {
+      "id": "d4550cc9955b538cc8a9",
+      "region": "大阪府",
+      "source": "花園近鉄ライナーズ",
+      "title": "2025-12-17 試合関連 チケット マニー・リボック選手が英田中学校を訪問 小中学生無料招待「マニーカード」を授与",
+      "reason": "2025-12-17試合関連チケットマニー・リボック選手が英田中学校を訪問小中学生無料招待「マニーカード」を授与",
+      "url": "https://hanazono-liners.jp/2025/12/17/manie-card-bestow/",
+      "event_dates": [],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": false,
+      "verified": false
+    },
+    {
+      "id": "ce25dfd17fc3816d0a4c",
+      "region": "大阪府",
+      "source": "花園近鉄ライナーズ",
+      "title": "2025-12-13 イベント チケット 東大阪市・八尾市・枚方市・奈良市にて、市民無料招待を実施します",
+      "reason": "2025-12-13イベントチケット東大阪市・八尾市・枚方市・奈良市にて、市民無料招待を実施します",
+      "url": "https://hanazono-liners.jp/2025/12/13/20251212local202526/",
+      "event_dates": [],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": false,
+      "verified": false
+    },
+    {
+      "id": "1018425fea10b45b442c",
+      "region": "大阪府",
+      "source": "花園近鉄ライナーズ",
+      "title": "2025-10-17 イベント チケット NTTジャパンラグビー リーグワン2025-26において、東大阪市内の小中学生をホストゲームへ無料招待します",
+      "reason": "チケットNTTジャパンラグビーリーグワン2025-26において、東大阪市内の小中学生をホストゲームへ無料招待します",
+      "url": "https://hanazono-liners.jp/2025/10/17/shoutai20251014/",
+      "event_dates": [],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": false,
+      "verified": false
+    },
+    {
+      "id": "3bb91c78386ab60d6097",
+      "region": "大阪府",
+      "source": "花園近鉄ライナーズ",
+      "title": "2025-10-09 チケット パートナー 永和信用金庫にて「花園近鉄ライナーズ応援定期預金」開始のお知らせ 50万円お預入れごとに観戦チケット引換券がプレゼントされます",
+      "reason": "ットパートナー永和信用金庫にて「花園近鉄ライナーズ応援定期預金」開始のお知らせ50万円お預入れごとに観戦チケット引換券がプレゼントされます",
+      "url": "https://hanazono-liners.jp/2025/10/09/ouenteiki20251007/",
+      "event_dates": [],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": false,
+      "verified": false
+    },
+    {
+      "id": "dc06a202c477adc8d96c",
+      "region": "大阪府",
+      "source": "花園近鉄ライナーズ",
+      "title": "2025-05-12 イベント 試合関連 チケット 5/24 入替戦 東大阪市民無料招待実施のお知らせ",
+      "reason": "2025-05-12イベント試合関連チケット5/24入替戦東大阪市民無料招待実施のお知らせ",
+      "url": "https://hanazono-liners.jp/2025/05/12/shotai20250524/",
+      "event_dates": [],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": false,
       "verified": false
     },
     {
@@ -358,6 +552,36 @@
       "title": "DISCOUNT \r\n         団体観戦",
       "reason": "システム手数料無料!通常B.LEAGUEチケットでは1枚あたり22がかかりますが、団体観戦ならでご購入いただけます",
       "url": "https://shigalakes.com/ticket/group/",
+      "event_dates": [],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": true,
+      "verified": false
+    },
+    {
+      "id": "93e171bafda1c27786b5",
+      "region": "大阪府",
+      "source": "ガンバ大阪",
+      "title": "TICKET ホームゲーム招待券(事前申込制) ホームゲーム招待券とは 対象試合 2026/27シーズン ホームゲーム招待券内容 ホームゲーム招待券ご利用方法 お申込みの流れ お申込みフロー 申込手続き開始日 対応席種 シリアルキーについて 注意事項 よくある質問",
+      "reason": "・対象のホームゲームを無料で観戦できます!",
+      "url": "https://www.gamba-osaka.net/c/ticket/fanclub_invite2026.html",
+      "event_dates": [],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": true,
+      "verified": false
+    },
+    {
+      "id": "3091c6c947415db65e88",
+      "region": "大阪府",
+      "source": "日本製鉄堺ブレイザーズ",
+      "title": "特典グッズの発送、ならびにチケットクーポン配信スケジュールについてご案内",
+      "reason": "1.無料チケットクーポンの配信",
+      "url": "https://www.blazers.gr.jp/web/news/schedule/",
       "event_dates": [],
       "start_dates": [],
       "deadline_dates": [],
