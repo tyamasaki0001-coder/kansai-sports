@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T11:13:40+09:00",
-  "source_total": 24,
-  "source_connected": 23,
-  "pages_checked": 222,
-  "candidate_count": 29,
+  "updated_at": "2026-12-28T14:36:02+09:00",
+  "source_total": 30,
+  "source_connected": 29,
+  "pages_checked": 272,
+  "candidate_count": 32,
   "items": [
     {
       "id": "38e87b33478f9de100b7",
@@ -283,6 +283,40 @@
       "verified": false
     },
     {
+      "id": "0207202cb002e6ffbe0f",
+      "region": "滋賀県",
+      "source": "滋賀レイクス",
+      "title": "2/15 vs茨城 3/12 vs大阪|関西電力 presents 滋賀県民招待デー",
+      "reason": "2/15vs茨城3/12vs大阪|関西電力presents滋賀県民招待デー",
+      "url": "https://shigalakes.com/news/detail/id=26010",
+      "event_dates": [
+        {
+          "date": "2027-03-12",
+          "year_confirmed": false
+        },
+        {
+          "date": "2027-02-15",
+          "year_confirmed": false
+        }
+      ],
+      "start_dates": [
+        {
+          "date": "2027-02-15",
+          "year_confirmed": false
+        }
+      ],
+      "deadline_dates": [
+        {
+          "date": "2027-02-07",
+          "year_confirmed": false
+        }
+      ],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": true,
+      "verified": false
+    },
+    {
       "id": "dd8f25449cf40c3d87e9",
       "region": "大阪府",
       "source": "日本製鉄堺ブレイザーズ",
@@ -357,6 +391,21 @@
       "verified": false
     },
     {
+      "id": "6d999880945b9910fa57",
+      "region": "奈良県",
+      "source": "バンビシャス奈良",
+      "title": "県民招待・市民招待・小中高生招待",
+      "reason": "県民招待・市民招待・小中高生招待",
+      "url": "https://bambitious.jp/ticket/2627discount/",
+      "event_dates": [],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": true,
+      "verified": false
+    },
+    {
       "id": "3f3e9c2c348f48959585",
       "region": "関西全域",
       "source": "関西学生サッカー連盟",
@@ -412,6 +461,26 @@
       "start_dates": [],
       "deadline_dates": [],
       "application_links": [],
+      "status": "日付要確認",
+      "body_checked": true,
+      "verified": false
+    },
+    {
+      "id": "f1f87c1c23e411af120b",
+      "region": "奈良県",
+      "source": "バンビシャス奈良",
+      "title": "TICKET \r\n         チケット",
+      "reason": "※無料招待チケットからのランクアップの対応はいたしかねます",
+      "url": "https://bambitious.jp/ticket/about26-27_new/",
+      "event_dates": [],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [
+        {
+          "label": "【2026-27シーズン】お申込みについて",
+          "url": "https://bambitious.jp/fanclub/howto_2026-27/"
+        }
+      ],
       "status": "日付要確認",
       "body_checked": true,
       "verified": false
