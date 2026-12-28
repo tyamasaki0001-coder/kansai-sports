@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T20:52:45+09:00",
+  "updated_at": "2026-12-28T21:29:16+09:00",
   "source_total": 30,
   "source_connected": 29,
-  "pages_checked": 272,
-  "candidate_count": 31,
+  "pages_checked": 282,
+  "candidate_count": 32,
   "items": [
     {
       "id": "38e87b33478f9de100b7",
@@ -461,6 +461,21 @@
           "url": "https://bambitious.jp/fanclub/howto_2026-27/"
         }
       ],
+      "status": "日付要確認",
+      "body_checked": true,
+      "verified": false
+    },
+    {
+      "id": "0c2b7b3b7e200905528b",
+      "region": "関西全域",
+      "source": "関西大学バレーボール連盟",
+      "title": "2023年度 春季リーグ戦",
+      "reason": "5月6日に近畿大学記念会館で行われる近畿大学ー龍谷大学の試合は、入場料無料となっており、事前申請不要です",
+      "url": "https://www.kansai-uvf.net/news/2023%E5%B9%B4%E5%BA%A6-%E6%98%A5%E5%AD%A3%E3%83%AA%E3%83%BC%E3%82%B0%E6%88%A6/",
+      "event_dates": [],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
       "status": "日付要確認",
       "body_checked": true,
       "verified": false
