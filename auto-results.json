@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T20:11:34+09:00",
+  "updated_at": "2026-12-28T20:52:45+09:00",
   "source_total": 30,
   "source_connected": 29,
   "pages_checked": 272,
-  "candidate_count": 30,
+  "candidate_count": 31,
   "items": [
     {
       "id": "38e87b33478f9de100b7",
@@ -312,6 +312,31 @@
       "deadline_dates": [],
       "application_links": [],
       "status": "今後90日以内",
+      "body_checked": true,
+      "verified": false
+    },
+    {
+      "id": "97f2b854bb76c6f4982e",
+      "region": "大阪府",
+      "source": "花園近鉄ライナーズ",
+      "title": "2026-12-19 その他 「東大阪市民招待申込日訂正」のお知らせ",
+      "reason": "2026-12-19その他「東大阪市民招待申込日訂正」のお知らせ",
+      "url": "https://hanazono-liners.jp/2026/12/19/shotai-teisei/",
+      "event_dates": [
+        {
+          "date": "2027-01-09",
+          "year_confirmed": false
+        }
+      ],
+      "start_dates": [
+        {
+          "date": "2027-01-09",
+          "year_confirmed": false
+        }
+      ],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
       "body_checked": true,
       "verified": false
     },
