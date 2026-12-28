@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T14:36:02+09:00",
+  "updated_at": "2026-12-28T20:11:34+09:00",
   "source_total": 30,
   "source_connected": 29,
   "pages_checked": 272,
-  "candidate_count": 32,
+  "candidate_count": 30,
   "items": [
     {
       "id": "38e87b33478f9de100b7",
@@ -27,56 +27,6 @@
       "deadline_dates": [],
       "application_links": [],
       "status": "今後90日以内",
-      "body_checked": true,
-      "verified": false
-    },
-    {
-      "id": "75f8ae70b4cd77dc6182",
-      "region": "大阪府",
-      "source": "スポーツ大阪",
-      "title": "2026.12.2 パナソニック インパルスの公式戦に府民の皆様を無料でご招待いたします!",
-      "reason": "2026.12.2パナソニックインパルスの公式戦に府民の皆様を無料でご招待いたします!",
-      "url": "https://sports.pref.osaka.jp/news/detail/20998/",
-      "event_dates": [],
-      "start_dates": [
-        {
-          "date": "2026-11-30",
-          "year_confirmed": true
-        }
-      ],
-      "deadline_dates": [
-        {
-          "date": "2026-12-15",
-          "year_confirmed": false
-        }
-      ],
-      "application_links": [],
-      "status": "日付要確認",
-      "body_checked": true,
-      "verified": false
-    },
-    {
-      "id": "d17b462210a5378e46fe",
-      "region": "大阪府",
-      "source": "スポーツ大阪",
-      "title": "2026.11.24 花園近鉄ライナーズのホームゲームに府民の皆様を無料でご招待いたします!(先着順)",
-      "reason": "2026.11.24花園近鉄ライナーズのホームゲームに府民の皆様を無料でご招待いたします!(先着順)",
-      "url": "https://sports.pref.osaka.jp/news/detail/20944/",
-      "event_dates": [],
-      "start_dates": [
-        {
-          "date": "2026-11-24",
-          "year_confirmed": true
-        }
-      ],
-      "deadline_dates": [
-        {
-          "date": "2026-12-11",
-          "year_confirmed": false
-        }
-      ],
-      "application_links": [],
-      "status": "日付要確認",
       "body_checked": true,
       "verified": false
     },
@@ -352,11 +302,16 @@
       "title": "ニュース 【無料ご招待】 第5節1月23日(土)  「CRTM 紅蒼燃ゆる魂のトライ」開催決定",
       "reason": "ニュース【無料ご招待】第5節1月23日(土)「CRTM紅蒼燃ゆる魂のトライ」開催決定",
       "url": "https://docomo-rugby.jp/news/detail.html?id=9059",
-      "event_dates": [],
+      "event_dates": [
+        {
+          "date": "2027-01-23",
+          "year_confirmed": true
+        }
+      ],
       "start_dates": [],
       "deadline_dates": [],
       "application_links": [],
-      "status": "日付要確認",
+      "status": "今後90日以内",
       "body_checked": true,
       "verified": false
     },
