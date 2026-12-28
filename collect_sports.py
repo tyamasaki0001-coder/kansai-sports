@@ -318,6 +318,8 @@ def get_page(url):
 
     for title, href in p.links:
         full = urldefrag(urljoin(base, href))[0]
+        from urllib.parse import quote
+        full = quote(full, safe=":/?#[]@!$&'()*+,;=%")
 
         if urlparse(full).scheme in ("http", "https"):
             links.append((title, full))
