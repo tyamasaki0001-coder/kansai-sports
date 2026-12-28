@@ -27,6 +27,19 @@ SOURCES = [
     ("和歌山県", "和歌山県公式", "https://www.pref.wakayama.lg.jp/")
 ]
 
+SOURCES += [
+    ("大阪府", "セレッソ大阪", "https://www.cerezo.jp/news/"),
+    ("大阪府", "ガンバ大阪", "https://www.gamba-osaka.net/news/"),
+    ("兵庫県", "ヴィッセル神戸", "https://www.vissel-kobe.co.jp/news/"),
+    ("京都府", "京都サンガFC", "https://www.sanga-fc.jp/news"),
+    ("大阪府", "大阪エヴェッサ", "https://www.evessa.com/news/"),
+    ("大阪府", "日本製鉄堺ブレイザーズ", "https://www.blazers.gr.jp/web/news/"),
+    ("大阪府", "クボタスピアーズ大阪", "https://www.kubota-spears.com/volleyball/news/index.html"),
+    ("大阪府", "レッドハリケーンズ大阪", "https://docomo-rugby.jp/news/"),
+    ("大阪府", "花園近鉄ライナーズ", "https://hanazono-liners.jp/news/"),
+]
+
+
 SPORTS = "スポーツ 体育 競技 観戦 サッカー 野球 バスケット バレー ラグビー 陸上 テニス 卓球 柔道 剣道 水泳 バドミントン ハンドボール ホッケー 相撲 レスリング アーチェリー 体操 ボクシング フェンシング 自転車 スケート アメフト フットサル ソフトボール 試合 選手権 リーグ 大会 ゴルフ 空手 ボウリング 馬術 パラスポーツ 駅伝 マラソン ローイング カヌー セーリング ホームゲーム ホーム戦 キックオフ 対戦 チケット 招待".split()
 
 EXCLUDE = "予防接種 抗体検査 業務委託 入札 プロポーザル 表敬訪問 無料相談 健康診断 講演会 無料体験 スポーツ教室 選手育成 タレント発掘 指導者講習 ボランティア募集 スポーツ体験 パブリックコメント オーディション 選手募集 試合結果 実施レポート グッズ販売 契約更新 移籍 写真撮影 サイン会 無料配信 配信のみ".split()
@@ -48,7 +61,7 @@ GENERAL = re.compile(
 AGENT = "KansaiSportsCollector/1.0"
 ROBOTS, LAST_ACCESS = {}, {}
 
-MAX_PAGES, MAX_DEPTH, MAX_RUNTIME = 12, 3, 210
+MAX_PAGES, MAX_DEPTH, MAX_RUNTIME = 12, 3, 420
 
 TODAY = datetime.now(ZoneInfo("Asia/Tokyo")).date()
 LIMIT = TODAY + timedelta(days=90)
