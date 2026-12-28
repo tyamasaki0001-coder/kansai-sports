@@ -907,6 +907,57 @@ render();
           draw();
         });
 
+        {
+          const current = live.find(r =>
+            r === item ||
+            (item.id && r.id === item.id) ||
+            (item.url && r.url === item.url)
+          );
+
+          if (current &&
+              current.status === '応募期限内候補') {
+
+            const dates = current.deadline_dates || [];
+
+            if (dates.length === 1 &&
+                dates[0].year_confirmed === true) {
+
+              const deadline = Date.parse(
+                dates[0].date + 'T00:00:00Z'
+              );
+
+              const today = Math.floor(
+                (Date.now() + 9 * 3600000) / 86400000
+              ) * 86400000;
+
+              const days =
+                (deadline - today) / 86400000;
+
+              if (days >= 0 && days <= 7) {
+                const warning =
+                  document.createElement('div');
+
+                warning.textContent = days === 0
+                  ? '本日締切候補'
+                  : '応募締切候補まで あと' + days + '日';
+
+                warning.style.cssText =
+                  'padding:10px;border-radius:8px;' +
+                  'margin-bottom:10px;font-weight:bold;';
+
+                warning.style.backgroundColor =
+                  days <= 3 ? '#fee2e2' : '#ffedd5';
+
+                warning.style.color =
+                  days <= 3 ? '#b91c1c' : '#9a3412';
+
+                card.prepend(warning);
+              }
+            }
+          }
+        }
+
+
         card.append(btn);
       });
 
