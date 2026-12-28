@@ -800,10 +800,10 @@ APP_WORDS = re.compile(
 EVENT_LABEL = re.compile(
     r"開催日時?|開催期間|試合日時?|対象試合|競技日程|大会日程|試合日程|キックオフ|試合開始|TIP[ -]?OFF|^日時"
 )
-
+EVENT_LABEL = re.compile(
+    EVENT_LABEL.pattern + r"|(?:^|[ \t])日[ \t]*時[ \t]*[:：]"
+)
 APPLICATIONS = {}
-
-
 def evidence(s):
     cleaned = FEE_ONLY.sub(" ", norm(s))
     return _old_evidence(cleaned)
