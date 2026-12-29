@@ -1,11 +1,59 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T22:25:38+09:00",
+  "updated_at": "2026-12-29T23:12:29+09:00",
   "source_total": 50,
-  "source_connected": 48,
-  "pages_checked": 458,
-  "candidate_count": 20,
+  "source_connected": 49,
+  "pages_checked": 470,
+  "candidate_count": 23,
   "items": [
+    {
+      "id": "38e87b33478f9de100b7",
+      "region": "大阪府",
+      "source": "スポーツ大阪",
+      "title": "2026.12.4 日本製鉄堺ブレイザーズの公式戦に府民の皆様を無料でご招待いたします!(先着順)",
+      "reason": "2026.12.4日本製鉄堺ブレイザーズの公式戦に府民の皆様を無料でご招待いたします",
+      "url": "https://sports.pref.osaka.jp/news/detail/20996/",
+      "event_dates": [
+        {
+          "date": "2027-02-20",
+          "year_confirmed": true
+        },
+        {
+          "date": "2027-02-21",
+          "year_confirmed": true
+        }
+      ],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "今後90日以内",
+      "body_checked": true,
+      "verified": false
+    },
+    {
+      "id": "d7f64a623869ee85ad97",
+      "region": "大阪府",
+      "source": "スポーツ大阪",
+      "title": "お知らせ 2026.5.22 バレーボールネーションズリーグ2026大阪大会に府民の皆様を無料でご招待いたします",
+      "reason": "お知らせ2026.5.22バレーボールネーションズリーグ2026大阪大会に府民の皆様を無料でご招待いたします",
+      "url": "https://sports.pref.osaka.jp/news/detail/19977/",
+      "event_dates": [],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [
+        {
+          "label": "女子大会の申込サイト(外部サイトにリンク)(外部サイトへリンク)",
+          "url": "https://w.pia.jp/p/volley26osfmns-jks/"
+        },
+        {
+          "label": "男子大会の申込サイト(外部サイトにリンク)(外部サイトへリンク)",
+          "url": "https://w.pia.jp/p/volley26osfmns-dks/"
+        }
+      ],
+      "status": "日付要確認",
+      "body_checked": true,
+      "verified": false
+    },
     {
       "id": "1db93808508637c8d6ec",
       "region": "滋賀県",
@@ -336,6 +384,21 @@
       "application_links": [],
       "status": "日付要確認",
       "body_checked": true,
+      "verified": false
+    },
+    {
+      "id": "d48dcd2acefe7a514b21",
+      "region": "大阪府",
+      "source": "スポーツ大阪",
+      "title": "「バレーボールネーションズリーグ2026大阪大会 大阪市民招待」",
+      "reason": "「バレーボールネーションズリーグ2026大阪大会大阪市民招待」",
+      "url": "https://www.city.osaka.lg.jp/keizaisenryaku/page/0000678186.html",
+      "event_dates": [],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": false,
       "verified": false
     },
     {
