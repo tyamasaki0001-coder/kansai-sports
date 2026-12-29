@@ -8,6 +8,8 @@ from collections import deque, Counter
 import re
 import time
 import unicodedata
+import shutil
+import subprocess
 
 SOURCES = [
     ("大阪府", "スポーツ大阪", "https://sports.pref.osaka.jp/"),
@@ -102,6 +104,15 @@ AGENT = "KansaiSportsCollector/1.0"
 ROBOTS, LAST_ACCESS = {}, {}
 
 MAX_PAGES, MAX_DEPTH, MAX_RUNTIME = 12, 3, 600
+MAX_PDF_TOTAL = 24
+MAX_PDF_PER_SOURCE = 2
+MAX_PDF_BYTES = 5 * 1024 * 1024
+MAX_PDF_PAGES = 10
+PDF_NOTICE = re.compile(
+    r"観戦|観覧|招待|入場|チケット|大会要項|開催要項|競技要項|実施要項"
+    r"|開催案内|大会概要|大会日程|競技日程|プログラム|大会実施要領|要項"
+)
+
 
 TODAY = datetime.now(ZoneInfo("Asia/Tokyo")).date()
 LIMIT = TODAY + timedelta(days=90)
@@ -626,10 +637,57 @@ def candidate_rejection(title, url, info):
     return ""
 
 
+def is_pdf_link(url):
+    p = urlparse(url)
+    return unquote(p.path).lower().endswith(".pdf") or any(
+        unquote(value).lower().endswith(".pdf")
+        for _, value in parse_qsl(p.query)
+    )
+
+
+def pdf_priority(name, parent, source):
+    if evidence(name):
+        return 0
+    if re.search(r"観戦|観覧|招待|入場|チケット", name):
+        return 1
+    if PDF_NOTICE.search(name):
+        return 2
+    if re.fullmatch(r"(?:PDF|ＰＤＦ|詳細|こちら|ダウンロード|添付資料)"
+                    r"(?:[ (（].*)?", norm(name).strip(), re.I):
+        if PDF_NOTICE.search(parent) or evidence(parent):
+            return 2
+    return None
+
+
+def read_pdf(url):
+    converter = shutil.which("pdftotext")
+    if not converter:
+        raise RuntimeError("pdftotext unavailable")
+    if not allowed(url):
+        raise RuntimeError("robots.txt restricted or unavailable")
+    wait_access(url)
+    req = Request(url, headers={"User-Agent": AGENT})
+    with OPENER.open(req, timeout=8) as response:
+        raw = response.read(MAX_PDF_BYTES + 1)
+    if len(raw) > MAX_PDF_BYTES:
+        raise ValueError("PDF exceeds 5 MiB")
+    if not raw.startswith(b"%PDF-"):
+        raise ValueError("Not PDF")
+    result = subprocess.run(
+        [converter, "-layout", "-enc", "UTF-8",
+         "-f", "1", "-l", str(MAX_PDF_PAGES), "-", "-"],
+        input=raw, capture_output=True, timeout=8, check=True
+    )
+    body = norm(result.stdout.decode("utf-8", errors="replace"))
+    if not re.search(r"[ぁ-んァ-ヶ一-龯A-Za-z]{2,}", re.sub(r"\s+", "", body)):
+        raise ValueError("No readable text (OCR not enabled)")
+    return body
+
+
 def main():
     clock = time.monotonic()
 
-    print("Kansai Sports Collector - v0.8 50 Sources")
+    print("Kansai Sports Collector - v0.9 PDF Text Support / 50 Sources")
     print("Search period:", TODAY, "-", LIMIT)
 
     states = [
@@ -650,9 +708,13 @@ def main():
     related = set()
     rejects = Counter()
     cleanup_rejected = {}
+    pdf_jobs = {}
+    pdf_attempts = Counter()
+    pdf_read = 0
+    pdf_failed = 0
 
-    def add(s, title, url, body, checked):
-        if is_listing(url, title):
+    def add(s, title, url, body, checked, pdf=False):
+        if not pdf and is_listing(url, title):
             rejects["一覧・案内"] += 1
             found.pop(url, None)
             return
@@ -662,7 +724,7 @@ def main():
             found.pop(url, None)
             return
 
-        reason = evidence(title) or evidence(body)
+        reason = evidence(body) if pdf and checked else (evidence(title) or evidence(body))
 
         if not reason or has(title, EXCLUDE):
             if checked:
@@ -696,7 +758,10 @@ def main():
             reason=reason,
             info=info,
             checked=checked,
-            status=classify(info, checked)
+            pdf=pdf,
+            status=(
+                "日付要確認" if pdf else classify(info, checked)
+            )
         )
 
     while time.monotonic()-clock < MAX_RUNTIME:
@@ -745,6 +810,19 @@ def main():
                     continue
 
                 ev = evidence(name)
+
+                if is_pdf_link(link):
+                    parent = h1 or title
+                    priority = pdf_priority(name, parent, s["name"])
+                    if priority is not None:
+                        related.add(link)
+                        if ev:
+                            add(s, name, link, "", False, pdf=True)
+                        if urlparse(link).netloc == s["host"]:
+                            job = (priority, s, name, parent)
+                            if link not in pdf_jobs or priority < pdf_jobs[link][0]:
+                                pdf_jobs[link] = job
+                    continue
 
                 if not (has(name, SPORTS) or ev):
                     continue
@@ -797,10 +875,48 @@ def main():
     if pending and time.monotonic() - clock >= MAX_RUNTIME:
         print("[TIME LIMIT] Remaining sources:", len(pending), ", ".join(pending))
 
+    # HTML has priority. Only spend the remaining runtime on selected PDFs.
+    print("\n===== PDF SCAN =====")
+    print("PDF links selected:", len(pdf_jobs))
+    if not shutil.which("pdftotext"):
+        print("[PDF SKIP] pdftotext unavailable; HTML results retained")
+    else:
+        for url, (priority, st, label, parent) in sorted(
+            pdf_jobs.items(), key=lambda item: item[1][0]
+        ):
+            if sum(pdf_attempts.values()) >= MAX_PDF_TOTAL:
+                break
+            if time.monotonic() - clock >= MAX_RUNTIME - 30:
+                print("[PDF TIME LIMIT] HTML results retained")
+                break
+            if pdf_attempts[st["name"]] >= MAX_PDF_PER_SOURCE:
+                continue
+            pdf_attempts[st["name"]] += 1
+            try:
+                body = read_pdf(url)
+            except Exception as exc:
+                pdf_failed += 1
+                print("[PDF SKIP]", st["name"], label, exc)
+                continue
+            pdf_read += 1
+            print("[PDF READ]", st["name"], label)
+            # A PDF may describe multiple events. Do not automatically
+            # declare the event date or application period confirmed.
+            # Require free-viewing evidence in the actual extracted text.
+            name = label if label and label not in parent else parent
+            if parent and name != parent:
+                name = parent + " / " + name
+            if not has(name, SPORTS):
+                name = st["name"] + " / " + name
+            # Remove a link-only candidate when the actual PDF has no evidence.
+            add(st, name, url, body, True, pdf=True)
+            if url in found:
+                found[url]["title"] = "【PDF】" + found[url]["title"]
+
     unique = {}
 
     for url, item in found.items():
-        k = key(item["title"])
+        k = ("pdf", url) if item.get("pdf") else ("html", key(item["title"]))
         old = unique.get(k)
 
         if old and old[1]["checked"] >= item["checked"]:
@@ -844,6 +960,13 @@ def main():
     print("Total pages checked:", len(fetched))
     print("Total sports links:", len(related))
     print("Total candidate links:", len(candidates))
+    print("PDF links selected:", len(pdf_jobs))
+    print("PDF attempts:", sum(pdf_attempts.values()))
+    print("PDF text read:", pdf_read)
+    print("PDF read failures:", pdf_failed)
+    print("PDF viewing candidates:", sum(
+        i.get("pdf", False) and i["checked"] for i in candidates.values()
+    ))
     print("除外・重複検出:", dict(rejects))
 
     for g in groups:
