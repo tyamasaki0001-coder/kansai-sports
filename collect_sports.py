@@ -345,7 +345,8 @@ def get_page(url):
 PAT = re.compile(
     r"(?:(?P<y>20\d{2})\s*年\s*|令和\s*(?P<r>元|\d+)\s*年\s*)?"
     r"(?P<m>\d{1,2})\s*月\s*(?P<d>\d{1,2})\s*日"
-    r"|(?P<ys>20\d{2})[./-](?P<ms>\d{1,2})[./-](?P<ds>\d{1,2})"
+    r"|(?P<ys>20\d{2})[./-](?P<ms>\d{1,2})[./-](?P<ds>\d{1,2})(?!\d)"
+    r"|(?<![\d./-])(?P<mn>\d{1,2})/(?P<dn>\d{1,2})(?![\d/])"
 )
 
 
@@ -364,8 +365,8 @@ def dates(s):
                 1 if g["r"] == "元" else int(g["r"])
             )
 
-        mo = int(g["m"] or g["ms"])
-        day = int(g["d"] or g["ds"])
+        mo = int(g["m"] or g["ms"] or g["mn"])
+        day = int(g["d"] or g["ds"] or g["dn"])
 
         bridge = s[end:m.start()]
 
@@ -491,6 +492,14 @@ def context_dates(title, body):
         k: list(dict.fromkeys(v))
         for k, v in result.items()
     }
+
+
+def unique_dates(values):
+    """Merge the same calendar date, preferring explicit-year evidence."""
+    merged = {}
+    for d, confirmed in values:
+        merged[d] = merged.get(d, False) or confirmed
+    return [(d, merged[d]) for d in sorted(merged)]
 
 
 def classify(info, checked):
@@ -813,6 +822,7 @@ EVENT_LABEL = re.compile(
 )
 EVENT_LABEL = re.compile(
     EVENT_LABEL.pattern + r"|(?:^|[ \t])日[ \t]*時[ \t]*[:：]"
+    r"|(?:^|[ \t])(?:日程|試合日|開催日)[ \t]*[:：]"
 )
 APPLICATIONS = {}
 def evidence(s):
@@ -881,13 +891,21 @@ def context_dates(title, body):
     )
 
 
-    if not events and APP_WORDS.search(title) and evidence(title):
-        if PAT.match(norm(title)) and not DEAD.search(title):
+    if not events and evidence(title) and not DEAD.search(title):
+        if PAT.match(title) and APP_WORDS.search(title):
             events.extend(dates(title))
+        else:
+            for m in PAT.finditer(title):
+                tail = title[m.end():]
+                if re.match(
+                    r"\s*(?:\([^)]*\)\s*)?(?:開催|vs|対戦|試合|キックオフ)",
+                    tail, re.IGNORECASE
+                ):
+                    events.extend(dates(m.group()))
 
-    info["events"] = list(dict.fromkeys(events))
+    info["events"] = events
 
-    return info
+    return {k: unique_dates(v) for k, v in info.items()}
 
 
 def get_page(url):
