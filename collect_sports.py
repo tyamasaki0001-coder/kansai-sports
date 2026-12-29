@@ -3,6 +3,7 @@ from zoneinfo import ZoneInfo
 from urllib.request import Request, urlopen, HTTPRedirectHandler, build_opener
 from urllib.parse import urljoin, urlparse, urldefrag, parse_qsl, unquote
 from urllib.robotparser import RobotFileParser
+from urllib.error import HTTPError, URLError
 from html.parser import HTMLParser
 from collections import deque, Counter
 import re
@@ -665,6 +666,120 @@ def pdf_priority(name, parent, source):
     return None
 
 
+# PDF layout can put a fee label and its value in separate columns.
+PDF_VIEW_LABEL = r"(?:観戦|観覧|入場|観客|観覧者|観戦者)(?:料金|料|費|チケット代)?"
+PDF_FREE_FEE = re.compile(
+    PDF_VIEW_LABEL + r"(?:は|が|も|[:：=])?(?:無料|無償|0円|零円|不要|なし)"
+    r"|(?:無料|無償)(?:で|にて)?(?:観戦|観覧|入場)"
+)
+PDF_NEGATIVE = re.compile(
+    r"無料(?:では(?:ありません|ない|なく)|不可|対象外)|無償ではない"
+    r"|(?:観戦|観覧|入場)(?:不可|禁止|できません)|無観客"
+    r"|無料(?:観戦|観覧|招待)(?:不可|禁止|対象外)"
+)
+PDF_PARTICIPANT = re.compile(
+    r"(?:大会|競技|選手)?参加(?:費|料|料金)|出場(?:費|料)|登録(?:費|料)|エントリー(?:費|料)|手数料|送料"
+)
+PDF_PAID = re.compile(PDF_VIEW_LABEL + r"(?:は|が|[:：=])?(?:有料|[1-9][\d,]*円)")
+PDF_OPEN = re.compile(
+    r"(?:一般|観客|保護者|どなたでも)(?:の)?(?:観戦|観覧|入場)(?:可|可能|自由|できます|を認め)"
+    r"|(?:観戦|観覧|入場)(?:自由|可|可能)"
+)
+PDF_DATE_LABEL = re.compile(
+    r"^(?:[（(]?\d{1,2}[）).、]?\s*)?"
+    r"(?:開催日(?:時)?|開催期間|大会日程|競技日程|試合日程|試合日(?:時)?|期日|日程|日時|開催期日)"
+    r"(?:[:：]|(?=20\d{2}|令和|\d{1,2}[月/]|$))"
+)
+PDF_DATE_END = re.compile(r"会場|場所|受付|申込|応募|募集|締切|集合|開場|更新日|掲載日")
+
+def pdf_viewing_evidence(body):
+    for line in re.split(r"[\n\f。！？!?]", norm(body)):
+        # Keep distant table cells separate unless the first is a fee label.
+        cells = [re.sub(r"[ \t]+", "", c) for c in re.split(r"[ \t]{2,}", line.strip()) if c.strip()]
+        clauses = list(cells)
+        for a, b in zip(cells, cells[1:]):
+            if re.fullmatch(PDF_VIEW_LABEL + r"(?:は|が|[:：])?", a):
+                clauses.append(a + ":" + b)
+        for clause in clauses:
+            if PDF_NEGATIVE.search(clause) or has(clause, EXCLUDE):
+                continue
+            if re.search(
+                r"無料(?:観戦|観覧|招待)(?:は|が)?(?:できません|できない|不可|禁止)"
+                r"|無料招待(?:チケット|券)(?:からのランクアップ|の(?:変更|払い戻し|払戻し))",
+                clause
+            ):
+                continue
+            # Remove other types of free fees before looking for spectator fees.
+            cleaned = FEE_ONLY.sub(" ", clause)
+            cleaned = re.sub(
+                r"(?:" + PDF_PARTICIPANT.pattern + r")(?:は|が|[:：])?(?:無料|無償|0円|不要|なし)",
+                " ", cleaned
+            )
+            if PDF_FREE_FEE.search(cleaned):
+                if CHILD.search(clause) and not re.search(r"招待|一般|全員", clause):
+                    continue
+                # A participant fee alone must never become spectator evidence.
+                return clause[:160]
+            if PDF_PARTICIPANT.search(clause) or PDF_PAID.search(clause):
+                continue
+            reason = evidence(clause)
+            if reason and re.search(r"無料|招待|不要|プレゼント", reason):
+                return reason
+    return ""
+
+
+def pdf_open_only(body):
+    compact = re.sub(r"[ \t]+", "", norm(body))
+    return bool(PDF_OPEN.search(compact))
+
+
+def pdf_context_dates(title, body):
+    info = context_dates(title, body)
+    rows = [re.sub(r"[ \t]+", "", x) for x in norm(body).splitlines()]
+    for i, row in enumerate(rows):
+        label = PDF_DATE_LABEL.match(row)
+        if not label or UPDATE.search(row) or DEAD.search(row) or START.search(row) or PERIOD.search(row):
+            continue
+        suffix = PDF_DATE_END.split(row[label.end():], maxsplit=1)[0]
+        if not suffix and i+1 < len(rows):
+            nextrow = rows[i+1]
+            if PAT.match(nextrow):
+                suffix = PDF_DATE_END.split(nextrow, maxsplit=1)[0]
+        if PAT.match(suffix.lstrip(":：")):
+            info["events"].extend(dates(suffix))
+    info["events"] = unique_dates(info["events"])
+    return info
+
+
+def pdf_clearly_past(info, title, body):
+    events = info["events"]
+    if not events or not all(known and d < TODAY for d, known in events):
+        return False
+    # Multiple events, inferred years or any future date remain manual-review cases.
+    all_dates = dates(title + "\n" + body)
+    return bool(all_dates) and all(known and d < TODAY for d, known in all_dates)
+
+
+def pdf_failure_category(exc):
+    message = str(exc)
+    if isinstance(exc, (TimeoutError, subprocess.TimeoutExpired)) or "timed out" in message.lower():
+        return "時間切れ"
+    if isinstance(exc, HTTPError):
+        return "HTTP " + str(exc.code)
+    if isinstance(exc, URLError):
+        return "通信エラー"
+    if "robots.txt" in message or "Redirect restricted" in message or "Crawl delay" in message:
+        return "巡回制限"
+    if "exceeds" in message:
+        return "容量超過"
+    if "Not PDF" in message:
+        return "PDF形式以外"
+    if "No readable text" in message:
+        return "文字抽出不可・画像PDF等"
+    if isinstance(exc, subprocess.CalledProcessError):
+        return "PDF変換エラー"
+    return "その他"
+
 def read_pdf(url):
     converter = shutil.which("pdftotext")
     if not converter:
@@ -693,7 +808,7 @@ def read_pdf(url):
 def main():
     clock = time.monotonic()
 
-    print("Kansai Sports Collector - v0.11 Expanded PDF Coverage / 50 Sources")
+    print("Kansai Sports Collector - v0.12 PDF Precision / 50 Sources")
     print("Search period:", TODAY, "-", LIMIT)
 
     states = [
@@ -718,6 +833,8 @@ def main():
     pdf_attempts = Counter()
     pdf_read = 0
     pdf_failed = 0
+    pdf_failures = Counter()
+    pdf_price_unknown = 0
 
     def add(s, title, url, body, checked, pdf=False):
         if not pdf and is_listing(url, title):
@@ -730,7 +847,7 @@ def main():
             found.pop(url, None)
             return
 
-        reason = evidence(body) if pdf and checked else (evidence(title) or evidence(body))
+        reason = pdf_viewing_evidence(body) if pdf and checked else (evidence(title) or evidence(body))
 
         if not reason or has(title, EXCLUDE):
             if checked:
@@ -747,9 +864,11 @@ def main():
         ):
             return
 
-        info = context_dates(title, body)
+        info = pdf_context_dates(title, body) if pdf and checked else context_dates(title, body)
 
         cleanup = candidate_rejection(title, url, info)
+        if pdf and checked and not cleanup and pdf_clearly_past(info, title, body):
+            cleanup = "PDF過去開催候補"
         if cleanup:
             rejects[cleanup] += 1
             cleanup_rejected[url] = (cleanup, title)
@@ -914,10 +1033,15 @@ def main():
                 body = read_pdf(url)
             except Exception as exc:
                 pdf_failed += 1
-                print("[PDF SKIP]", st["name"], label, exc)
+                category = pdf_failure_category(exc)
+                pdf_failures[category] += 1
+                print("[PDF SKIP]", category, st["name"], label, exc)
                 continue
             pdf_read += 1
             print("[PDF READ]", st["name"], label)
+            if pdf_open_only(body) and not pdf_viewing_evidence(body):
+                pdf_price_unknown += 1
+                print("[PDF PRICE UNKNOWN]", st["name"], label)
             # A PDF may describe multiple events. Do not automatically
             # declare the event date or application period confirmed.
             # Require free-viewing evidence in the actual extracted text.
@@ -988,6 +1112,9 @@ def main():
     print("PDF not attempted:", len(pdf_jobs) - sum(pdf_attempts.values()))
     print("PDF text read:", pdf_read)
     print("PDF read failures:", pdf_failed)
+    print("PDF failure details:", dict(pdf_failures))
+    print("PDF viewing price unknown:", pdf_price_unknown)
+    print("PDF past excluded:", rejects["PDF過去開催候補"])
     print("PDF viewing candidates:", sum(
         i.get("pdf", False) and i["checked"] for i in candidates.values()
     ))
