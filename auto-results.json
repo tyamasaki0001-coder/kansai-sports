@@ -1,59 +1,11 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T23:47:58+09:00",
+  "updated_at": "2026-12-30T00:55:53+09:00",
   "source_total": 50,
-  "source_connected": 48,
-  "pages_checked": 433,
-  "candidate_count": 21,
+  "source_connected": 47,
+  "pages_checked": 455,
+  "candidate_count": 20,
   "items": [
-    {
-      "id": "38e87b33478f9de100b7",
-      "region": "大阪府",
-      "source": "スポーツ大阪",
-      "title": "2026.12.4 日本製鉄堺ブレイザーズの公式戦に府民の皆様を無料でご招待いたします!(先着順)",
-      "reason": "2026.12.4日本製鉄堺ブレイザーズの公式戦に府民の皆様を無料でご招待いたします",
-      "url": "https://sports.pref.osaka.jp/news/detail/20996/",
-      "event_dates": [
-        {
-          "date": "2027-02-20",
-          "year_confirmed": true
-        },
-        {
-          "date": "2027-02-21",
-          "year_confirmed": true
-        }
-      ],
-      "start_dates": [],
-      "deadline_dates": [],
-      "application_links": [],
-      "status": "今後90日以内",
-      "body_checked": true,
-      "verified": false
-    },
-    {
-      "id": "d7f64a623869ee85ad97",
-      "region": "大阪府",
-      "source": "スポーツ大阪",
-      "title": "お知らせ 2026.5.22 バレーボールネーションズリーグ2026大阪大会に府民の皆様を無料でご招待いたします",
-      "reason": "お知らせ2026.5.22バレーボールネーションズリーグ2026大阪大会に府民の皆様を無料でご招待いたします",
-      "url": "https://sports.pref.osaka.jp/news/detail/19977/",
-      "event_dates": [],
-      "start_dates": [],
-      "deadline_dates": [],
-      "application_links": [
-        {
-          "label": "女子大会の申込サイト(外部サイトにリンク)(外部サイトへリンク)",
-          "url": "https://w.pia.jp/p/volley26osfmns-jks/"
-        },
-        {
-          "label": "男子大会の申込サイト(外部サイトにリンク)(外部サイトへリンク)",
-          "url": "https://w.pia.jp/p/volley26osfmns-dks/"
-        }
-      ],
-      "status": "日付要確認",
-      "body_checked": true,
-      "verified": false
-    },
     {
       "id": "1db93808508637c8d6ec",
       "region": "滋賀県",
@@ -387,21 +339,6 @@
       "verified": false
     },
     {
-      "id": "d48dcd2acefe7a514b21",
-      "region": "大阪府",
-      "source": "スポーツ大阪",
-      "title": "「バレーボールネーションズリーグ2026大阪大会 大阪市民招待」",
-      "reason": "「バレーボールネーションズリーグ2026大阪大会大阪市民招待」",
-      "url": "https://www.city.osaka.lg.jp/keizaisenryaku/page/0000678186.html",
-      "event_dates": [],
-      "start_dates": [],
-      "deadline_dates": [],
-      "application_links": [],
-      "status": "日付要確認",
-      "body_checked": false,
-      "verified": false
-    },
-    {
       "id": "93e171bafda1c27786b5",
       "region": "大阪府",
       "source": "ガンバ大阪",
@@ -429,6 +366,46 @@
       "application_links": [],
       "status": "日付要確認",
       "body_checked": true,
+      "verified": false
+    },
+    {
+      "id": "2e5e18faaa8ce66ae8e6",
+      "region": "兵庫県",
+      "source": "神戸ストークス",
+      "title": "2月6日(土) ▶︎無料招待のお申し込みはこちら",
+      "reason": "2月6日(土)▶︎無料招待のお申し込みはこちら",
+      "url": "https://ticket.bleague.jp/sales/ns/20270206",
+      "event_dates": [
+        {
+          "date": "2027-02-06",
+          "year_confirmed": false
+        }
+      ],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": false,
+      "verified": false
+    },
+    {
+      "id": "eab2cc76a69a72dc84fe",
+      "region": "兵庫県",
+      "source": "神戸ストークス",
+      "title": "2月7日(日) ▶︎無料招待のお申し込みはこちら",
+      "reason": "2月7日(日)▶︎無料招待のお申し込みはこちら",
+      "url": "https://ticket.bleague.jp/sales/ns/20270207",
+      "event_dates": [
+        {
+          "date": "2027-02-07",
+          "year_confirmed": false
+        }
+      ],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": false,
       "verified": false
     },
     {
