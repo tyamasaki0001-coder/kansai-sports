@@ -28,7 +28,7 @@ jobs:
 
       - name: Run sports collector
         run: |
-          command -v pdftotext >/dev/null || (sudo apt-get update && sudo apt-get install -y poppler-utils)          rm -f auto-results.json
+          command -v pdftotext >/dev/null || (sudo apt-get update && sudo apt-get install -y poppler-utils)
           rm -f auto-results.json
           
           python collect_sports.py
