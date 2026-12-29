@@ -11,6 +11,7 @@ import time
 import unicodedata
 import shutil
 import subprocess
+import tempfile
 
 SOURCES = [
     ("大阪府", "スポーツ大阪", "https://sports.pref.osaka.jp/"),
@@ -113,7 +114,10 @@ MAX_TOTAL_RUNTIME = 810
 PDF_START_MARGIN = 20
 MAX_PDF_TOTAL = 100
 MAX_PDF_PER_SOURCE = 10
-MAX_PDF_BYTES = 5 * 1024 * 1024
+MAX_PDF_BYTES = 15 * 1024 * 1024
+MAX_OCR_DOCUMENTS = 5
+MAX_OCR_PAGES = 2
+MAX_OCR_SECONDS = 40
 MAX_PDF_PAGES = 10
 PDF_NOTICE = re.compile(
     r"観戦|観覧|招待|入場|チケット|大会要項|開催要項|競技要項|実施要項"
@@ -780,6 +784,66 @@ def pdf_failure_category(exc):
         return "PDF変換エラー"
     return "その他"
 
+class ImagePDF(ValueError):
+    def __init__(self, raw):
+        super().__init__("No readable text (OCR required)")
+        self.raw = raw
+
+
+def ocr_language():
+    if not shutil.which("pdftoppm") or not shutil.which("tesseract"):
+        return ""
+    try:
+        result = subprocess.run(
+            ["tesseract", "--list-langs"], capture_output=True,
+            timeout=3, check=True
+        )
+        languages = result.stdout.decode("utf-8", "replace").split()
+        if "jpn" in languages:
+            return "jpn+eng" if "eng" in languages else "jpn"
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return ""
+
+
+def ocr_pdf(raw, deadline, language):
+    # No new network request; reuse the PDF already downloaded legally.
+    def timeout(limit):
+        remaining = deadline - time.monotonic()
+        if remaining < 1:
+            raise TimeoutError("OCR time budget exhausted")
+        return min(limit, remaining)
+    texts = []
+    with tempfile.TemporaryDirectory(prefix="sports-ocr-") as temp:
+        directory = Path(temp)
+        source = directory / "document.pdf"
+        source.write_bytes(raw)
+        prefix = directory / "page"
+        subprocess.run(
+            ["pdftoppm", "-f", "1", "-l", str(MAX_OCR_PAGES),
+             "-r", "180", "-scale-to", "2200", "-png",
+             str(source), str(prefix)],
+            capture_output=True, timeout=timeout(8), check=True
+        )
+        for page in sorted(directory.glob("page-*.png"))[:MAX_OCR_PAGES]:
+            try:
+                result = subprocess.run(
+                    ["tesseract", str(page), "stdout", "-l", language, "--psm", "3"],
+                    capture_output=True, timeout=timeout(10), check=True
+                )
+                text = norm(result.stdout.decode("utf-8", "replace")).strip()
+                if re.search(r"[ぁ-んァ-ヶ一-龯A-Za-z]{2,}", re.sub(r"\s+", "", text)):
+                    texts.append(text)
+            except (TimeoutError, OSError, subprocess.SubprocessError):
+                if texts:
+                    print("[OCR PARTIAL] Remaining pages skipped")
+                    break
+                raise
+    if not texts:
+        raise ValueError("No readable text after OCR")
+    return "\n".join(texts)
+
+
 def read_pdf(url):
     converter = shutil.which("pdftotext")
     if not converter:
@@ -791,7 +855,7 @@ def read_pdf(url):
     with OPENER.open(req, timeout=8) as response:
         raw = response.read(MAX_PDF_BYTES + 1)
     if len(raw) > MAX_PDF_BYTES:
-        raise ValueError("PDF exceeds 5 MiB")
+        raise ValueError("PDF exceeds 15 MiB")
     if not raw.startswith(b"%PDF-"):
         raise ValueError("Not PDF")
     result = subprocess.run(
@@ -801,14 +865,14 @@ def read_pdf(url):
     )
     body = norm(result.stdout.decode("utf-8", errors="replace"))
     if not re.search(r"[ぁ-んァ-ヶ一-龯A-Za-z]{2,}", re.sub(r"\s+", "", body)):
-        raise ValueError("No readable text (OCR not enabled)")
+        raise ImagePDF(raw)
     return body
 
 
 def main():
     clock = time.monotonic()
 
-    print("Kansai Sports Collector - v0.12 PDF Precision / 50 Sources")
+    print("Kansai Sports Collector - v0.13 Image PDF OCR / 50 Sources")
     print("Search period:", TODAY, "-", LIMIT)
 
     states = [
@@ -835,8 +899,29 @@ def main():
     pdf_failed = 0
     pdf_failures = Counter()
     pdf_price_unknown = 0
+    ocr_queue = []
+    ocr_attempts = 0
+    ocr_success = 0
+    ocr_failed = 0
+    ocr_deferred = 0
 
-    def add(s, title, url, body, checked, pdf=False):
+    def accept_pdf(st, label, parent, url, body, ocr=False):
+        nonlocal pdf_read, pdf_price_unknown
+        pdf_read += 1
+        print("[OCR READ]" if ocr else "[PDF READ]", st["name"], label)
+        if pdf_open_only(body) and not pdf_viewing_evidence(body):
+            pdf_price_unknown += 1
+            print("[PDF PRICE UNKNOWN]", st["name"], label)
+        name = label if label and label not in parent else parent
+        if parent and name != parent:
+            name = parent + " / " + name
+        if not has(name, SPORTS):
+            name = st["name"] + " / " + name
+        add(st, name, url, body, True, pdf=True, ocr=ocr)
+        if url in found:
+            found[url]["title"] = ("【PDF・OCR】" if ocr else "【PDF】") + found[url]["title"]
+
+    def add(s, title, url, body, checked, pdf=False, ocr=False):
         if not pdf and is_listing(url, title):
             rejects["一覧・案内"] += 1
             found.pop(url, None)
@@ -865,9 +950,12 @@ def main():
             return
 
         info = pdf_context_dates(title, body) if pdf and checked else context_dates(title, body)
+        if ocr:
+            # OCR can misread year digits: never claim OCR dates are confirmed.
+            info = {k: [(d, False) for d, _ in v] for k, v in info.items()}
 
         cleanup = candidate_rejection(title, url, info)
-        if pdf and checked and not cleanup and pdf_clearly_past(info, title, body):
+        if pdf and checked and not ocr and not cleanup and pdf_clearly_past(info, title, body):
             cleanup = "PDF過去開催候補"
         if cleanup:
             rejects[cleanup] += 1
@@ -1031,29 +1119,48 @@ def main():
             pdf_attempts[st["name"]] += 1
             try:
                 body = read_pdf(url)
+            except ImagePDF as exc:
+                if len(ocr_queue) < MAX_OCR_DOCUMENTS:
+                    ocr_queue.append((st, label, parent, url, exc.raw))
+                    print("[OCR QUEUED]", st["name"], label)
+                else:
+                    ocr_deferred += 1
+                    pdf_failed += 1
+                    pdf_failures["OCR未実施・件数上限"] += 1
+                    print("[OCR DEFERRED] limit", st["name"], label)
+                continue
             except Exception as exc:
                 pdf_failed += 1
                 category = pdf_failure_category(exc)
                 pdf_failures[category] += 1
                 print("[PDF SKIP]", category, st["name"], label, exc)
                 continue
-            pdf_read += 1
-            print("[PDF READ]", st["name"], label)
-            if pdf_open_only(body) and not pdf_viewing_evidence(body):
-                pdf_price_unknown += 1
-                print("[PDF PRICE UNKNOWN]", st["name"], label)
-            # A PDF may describe multiple events. Do not automatically
-            # declare the event date or application period confirmed.
-            # Require free-viewing evidence in the actual extracted text.
-            name = label if label and label not in parent else parent
-            if parent and name != parent:
-                name = parent + " / " + name
-            if not has(name, SPORTS):
-                name = st["name"] + " / " + name
-            # Remove a link-only candidate when the actual PDF has no evidence.
-            add(st, name, url, body, True, pdf=True)
-            if url in found:
-                found[url]["title"] = "【PDF】" + found[url]["title"]
+            accept_pdf(st, label, parent, url, body)
+
+    # Only run OCR after the ordinary text pass. Keep the same 3-minute
+    # PDF budget, the same HTTP access rules, and reserve output time.
+    if ocr_queue:
+        print("\n===== OCR SCAN =====")
+        ocr_deadline = min(pdf_deadline - 3, time.monotonic() + MAX_OCR_SECONDS)
+        language = ocr_language() if ocr_deadline - time.monotonic() >= 6 else ""
+        for st, label, parent, url, raw in ocr_queue:
+            if not language or ocr_deadline - time.monotonic() < 6:
+                ocr_deferred += 1
+                pdf_failed += 1
+                pdf_failures["OCR未実施・時間または環境"] += 1
+                print("[OCR DEFERRED]", st["name"], label)
+                continue
+            ocr_attempts += 1
+            try:
+                body = ocr_pdf(raw, ocr_deadline, language)
+            except Exception as exc:
+                ocr_failed += 1
+                pdf_failed += 1
+                pdf_failures["OCR失敗・" + pdf_failure_category(exc)] += 1
+                print("[OCR SKIP]", st["name"], label, exc)
+                continue
+            ocr_success += 1
+            accept_pdf(st, label, parent, url, body, ocr=True)
 
     pdf_seconds = int(time.monotonic() - pdf_clock)
 
@@ -1112,6 +1219,14 @@ def main():
     print("PDF not attempted:", len(pdf_jobs) - sum(pdf_attempts.values()))
     print("PDF text read:", pdf_read)
     print("PDF read failures:", pdf_failed)
+    print("OCR queued:", len(ocr_queue))
+    print("OCR attempts:", ocr_attempts)
+    print("OCR success:", ocr_success)
+    print("OCR failures:", ocr_failed)
+    print("OCR deferred:", ocr_deferred)
+    print("OCR viewing candidates:", sum(
+        i["title"].startswith("【PDF・OCR】") for i in candidates.values()
+    ))
     print("PDF failure details:", dict(pdf_failures))
     print("PDF viewing price unknown:", pdf_price_unknown)
     print("PDF past excluded:", rejects["PDF過去開催候補"])
