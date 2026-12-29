@@ -1,59 +1,11 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-30T04:23:36+09:00",
+  "updated_at": "2026-12-30T07:06:14+09:00",
   "source_total": 60,
-  "source_connected": 58,
-  "pages_checked": 416,
-  "candidate_count": 24,
+  "source_connected": 52,
+  "pages_checked": 440,
+  "candidate_count": 19,
   "items": [
-    {
-      "id": "38e87b33478f9de100b7",
-      "region": "大阪府",
-      "source": "スポーツ大阪",
-      "title": "2026.12.4 日本製鉄堺ブレイザーズの公式戦に府民の皆様を無料でご招待いたします!(先着順)",
-      "reason": "2026.12.4日本製鉄堺ブレイザーズの公式戦に府民の皆様を無料でご招待いたします",
-      "url": "https://sports.pref.osaka.jp/news/detail/20996/",
-      "event_dates": [
-        {
-          "date": "2027-02-20",
-          "year_confirmed": true
-        },
-        {
-          "date": "2027-02-21",
-          "year_confirmed": true
-        }
-      ],
-      "start_dates": [],
-      "deadline_dates": [],
-      "application_links": [],
-      "status": "今後90日以内",
-      "body_checked": true,
-      "verified": false
-    },
-    {
-      "id": "d7f64a623869ee85ad97",
-      "region": "大阪府",
-      "source": "スポーツ大阪",
-      "title": "お知らせ 2026.5.22 バレーボールネーションズリーグ2026大阪大会に府民の皆様を無料でご招待いたします",
-      "reason": "お知らせ2026.5.22バレーボールネーションズリーグ2026大阪大会に府民の皆様を無料でご招待いたします",
-      "url": "https://sports.pref.osaka.jp/news/detail/19977/",
-      "event_dates": [],
-      "start_dates": [],
-      "deadline_dates": [],
-      "application_links": [
-        {
-          "label": "女子大会の申込サイト(外部サイトにリンク)(外部サイトへリンク)",
-          "url": "https://w.pia.jp/p/volley26osfmns-jks/"
-        },
-        {
-          "label": "男子大会の申込サイト(外部サイトにリンク)(外部サイトへリンク)",
-          "url": "https://w.pia.jp/p/volley26osfmns-dks/"
-        }
-      ],
-      "status": "日付要確認",
-      "body_checked": true,
-      "verified": false
-    },
     {
       "id": "1db93808508637c8d6ec",
       "region": "滋賀県",
@@ -345,21 +297,6 @@
       "verified": false
     },
     {
-      "id": "3f3e9c2c348f48959585",
-      "region": "関西全域",
-      "source": "関西学生サッカー連盟",
-      "title": "関西学生サッカー連盟 Kansai University Football Association  関西学生リーグ2026",
-      "reason": "無料・有観客",
-      "url": "https://www.jufa-kansai.jp/taikai/2026-kansai/",
-      "event_dates": [],
-      "start_dates": [],
-      "deadline_dates": [],
-      "application_links": [],
-      "status": "日付要確認",
-      "body_checked": true,
-      "verified": false
-    },
-    {
       "id": "7644d7814bce15e424d0",
       "region": "大阪府",
       "source": "花園近鉄ライナーズ",
@@ -381,21 +318,6 @@
       "title": "陸上競技の楽しみ方",
       "reason": "大阪陸上競技協会が、主催・主管する大会は、おおむね無料で観戦することができます",
       "url": "https://www.oaaa.jp/enjoy/",
-      "event_dates": [],
-      "start_dates": [],
-      "deadline_dates": [],
-      "application_links": [],
-      "status": "日付要確認",
-      "body_checked": true,
-      "verified": false
-    },
-    {
-      "id": "0a59db980ca46b68ab08",
-      "region": "関西全域",
-      "source": "関西学生サッカー連盟",
-      "title": "関西学生サッカー連盟 Kansai University Football Association  関西選手権2026",
-      "reason": "無料・有観客",
-      "url": "https://www.jufa-kansai.jp/taikai/knsi_s_2026/",
       "event_dates": [],
       "start_dates": [],
       "deadline_dates": [],
@@ -465,21 +387,6 @@
       "verified": false
     },
     {
-      "id": "d48dcd2acefe7a514b21",
-      "region": "大阪府",
-      "source": "スポーツ大阪",
-      "title": "「バレーボールネーションズリーグ2026大阪大会 大阪市民招待」",
-      "reason": "「バレーボールネーションズリーグ2026大阪大会大阪市民招待」",
-      "url": "https://www.city.osaka.lg.jp/keizaisenryaku/page/0000678186.html",
-      "event_dates": [],
-      "start_dates": [],
-      "deadline_dates": [],
-      "application_links": [],
-      "status": "日付要確認",
-      "body_checked": false,
-      "verified": false
-    },
-    {
       "id": "93e171bafda1c27786b5",
       "region": "大阪府",
       "source": "ガンバ大阪",
@@ -495,12 +402,12 @@
       "verified": false
     },
     {
-      "id": "9fbe631a68780b249f03",
-      "region": "関西全域",
-      "source": "関西学生サッカー連盟",
-      "title": "【PDF】関西学生サッカー連盟 Kansai University Football Association  関西選手権2026 / 開催要項PDF版",
-      "reason": "8.入場料無料・有観客(但し、大学会場については大学の基準に従う)",
-      "url": "http://www.jufa-kansai.jp/meet/champ/26_pdf/youkou.pdf",
+      "id": "117e789faeb368254286",
+      "region": "兵庫県",
+      "source": "コベルコ神戸スティーラーズ",
+      "title": "2026/12/18 チケット 【2月のユニバー3連戦】「ペアくじシート」販売のお知らせ",
+      "reason": "当たりが出た方には、チームグッズや次戦以降のホストゲーム観戦チケットをプレゼントします",
+      "url": "https://www.kobesteelers.com/news/post37738/",
       "event_dates": [],
       "start_dates": [],
       "deadline_dates": [],
