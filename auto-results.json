@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T23:12:29+09:00",
+  "updated_at": "2026-12-29T23:47:58+09:00",
   "source_total": 50,
-  "source_connected": 49,
-  "pages_checked": 470,
-  "candidate_count": 23,
+  "source_connected": 48,
+  "pages_checked": 433,
+  "candidate_count": 21,
   "items": [
     {
       "id": "38e87b33478f9de100b7",
@@ -429,46 +429,6 @@
       "application_links": [],
       "status": "日付要確認",
       "body_checked": true,
-      "verified": false
-    },
-    {
-      "id": "2e5e18faaa8ce66ae8e6",
-      "region": "兵庫県",
-      "source": "神戸ストークス",
-      "title": "2月6日(土) ▶︎無料招待のお申し込みはこちら",
-      "reason": "2月6日(土)▶︎無料招待のお申し込みはこちら",
-      "url": "https://ticket.bleague.jp/sales/ns/20270206",
-      "event_dates": [
-        {
-          "date": "2027-02-06",
-          "year_confirmed": false
-        }
-      ],
-      "start_dates": [],
-      "deadline_dates": [],
-      "application_links": [],
-      "status": "日付要確認",
-      "body_checked": false,
-      "verified": false
-    },
-    {
-      "id": "eab2cc76a69a72dc84fe",
-      "region": "兵庫県",
-      "source": "神戸ストークス",
-      "title": "2月7日(日) ▶︎無料招待のお申し込みはこちら",
-      "reason": "2月7日(日)▶︎無料招待のお申し込みはこちら",
-      "url": "https://ticket.bleague.jp/sales/ns/20270207",
-      "event_dates": [
-        {
-          "date": "2027-02-07",
-          "year_confirmed": false
-        }
-      ],
-      "start_dates": [],
-      "deadline_dates": [],
-      "application_links": [],
-      "status": "日付要確認",
-      "body_checked": false,
       "verified": false
     },
     {
