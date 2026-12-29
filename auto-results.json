@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T18:19:20+09:00",
-  "source_total": 30,
-  "source_connected": 29,
-  "pages_checked": 281,
-  "candidate_count": 21,
+  "updated_at": "2026-12-29T18:36:22+09:00",
+  "source_total": 40,
+  "source_connected": 38,
+  "pages_checked": 336,
+  "candidate_count": 22,
   "items": [
     {
       "id": "38e87b33478f9de100b7",
@@ -339,6 +339,21 @@
       "application_links": [],
       "status": "日付要確認",
       "body_checked": false,
+      "verified": false
+    },
+    {
+      "id": "6074497f78f0370991df",
+      "region": "大阪府",
+      "source": "大阪陸上競技協会",
+      "title": "陸上競技の楽しみ方",
+      "reason": "大阪陸上競技協会が、主催・主管する大会は、おおむね無料で観戦することができます",
+      "url": "https://www.oaaa.jp/enjoy/",
+      "event_dates": [],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": true,
       "verified": false
     },
     {
