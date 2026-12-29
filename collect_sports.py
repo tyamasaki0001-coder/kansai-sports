@@ -84,6 +84,21 @@ SOURCES += [
 ]
 
 
+# v0.14: Additional official teams and municipal sports information.
+SOURCES += [
+    ("大阪府", "豊中市スポーツトピックス", "https://www.city.toyonaka.osaka.jp/jinken_gakushu/sports/sports_topics/index.html"),
+    ("兵庫県", "神戸市スポーツ協会", "https://www.kobe-spokyo.jp/spokyo/news/archives/category/red"),
+    ("大阪府", "FC大阪", "https://www.fc-osaka.com/news-all"),
+    ("兵庫県", "INAC神戸レオネッサ", "https://inac-kobe.com/news"),
+    ("大阪府", "オリックス・バファローズ", "https://www.buffaloes.co.jp/news/list/"),
+    ("大阪府", "大阪マーヴェラス", "https://www.osaka-marvelous.com/information/index.html"),
+    ("大阪府", "サントリーサンバーズ大阪", "https://www.suntory.co.jp/culture-sports/sunbirds/news/"),
+    ("兵庫県", "ヴィクトリーナ姫路", "https://www.victorina-vc.jp/information/"),
+    ("兵庫県", "コベルコ神戸スティーラーズ", "https://www.kobesteelers.com/news/"),
+    ("滋賀県", "東レアローズ滋賀", "https://www.toray-arrows.jp/women/news/?page=1&year="),
+]
+
+
 SPORTS = "スポーツ 体育 競技 専門部 運動部 種目別 観戦 サッカー 野球 バスケット バレー ラグビー 陸上 テニス 卓球 柔道 剣道 水泳 バドミントン ハンドボール ホッケー 相撲 レスリング アーチェリー 体操 ボクシング フェンシング 自転車 スケート アメフト フットサル ソフトボール 試合 選手権 リーグ 大会 ゴルフ 空手 ボウリング 馬術 パラスポーツ 駅伝 マラソン ローイング カヌー セーリング ホームゲーム ホーム戦 キックオフ 対戦 チケット 招待".split()
 
 EXCLUDE = "予防接種 抗体検査 業務委託 入札 プロポーザル 表敬訪問 無料相談 健康診断 講演会 無料体験 スポーツ教室 選手育成 タレント発掘 指導者講習 ボランティア募集 スポーツ体験 パブリックコメント オーディション 選手募集 試合結果 実施レポート グッズ販売 契約更新 移籍 写真撮影 サイン会 無料配信 配信のみ".split()
@@ -872,7 +887,7 @@ def read_pdf(url):
 def main():
     clock = time.monotonic()
 
-    print("Kansai Sports Collector - v0.13 Image PDF OCR / 50 Sources")
+    print("Kansai Sports Collector - v0.14 Expanded Official Sources / 60 Sources")
     print("Search period:", TODAY, "-", LIMIT)
 
     states = [
