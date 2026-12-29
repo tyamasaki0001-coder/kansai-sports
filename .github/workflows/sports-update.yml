@@ -30,7 +30,7 @@ jobs:
         run: |
           command -v pdftotext >/dev/null || (sudo apt-get update && sudo apt-get install -y poppler-utils)
           rm -f auto-results.json
-          
+           tesseract --list-langs 2>/dev/null | grep -qx jpn || timeout 60s bash -c 'sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-jpn' || true         
           python collect_sports.py
           python -m json.tool auto-results.json > /dev/null
 
