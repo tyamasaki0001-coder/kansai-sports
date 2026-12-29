@@ -1,7 +1,7 @@
 from datetime import datetime, date, timedelta
 from zoneinfo import ZoneInfo
 from urllib.request import Request, urlopen, HTTPRedirectHandler, build_opener
-from urllib.parse import urljoin, urlparse, urldefrag, parse_qsl
+from urllib.parse import urljoin, urlparse, urldefrag, parse_qsl, unquote
 from urllib.robotparser import RobotFileParser
 from html.parser import HTMLParser
 from collections import deque, Counter
@@ -556,10 +556,50 @@ def key(title):
     return re.sub(r"\s+", "", t).strip("！!。")
 
 
+# Candidate cleanup: keep uncertain dates unless there is clear archive evidence.
+OLD_ARTICLE_NOTICE = re.compile(
+    r"授与|(?:市民|区民|町民|府民|県民).*招待.*(?:実施|お知らせ)"
+    r"|リーグワン20\d{2}[-/]\d{2}.*招待|入替戦.*招待"
+)
+EVERGREEN = re.compile(r"通年|年間|常時|毎年|全試合|恒常|制度|利用方法")
+
+
+def candidate_rejection(title, url, info):
+    t = norm(title)
+    # A required deposit is not an ordinary free viewing offer.
+    if "定期預金" in t and re.search(r"預入|預け入れ|お預入", t):
+        return "預金条件付き案内"
+
+    # A clear future date (even an inferred one) takes precedence.
+    if any(d >= TODAY for values in info.values() for d, _ in values):
+        return ""
+
+    # Fiscal year is a competition year, not the publication year.
+    year = re.match(r"^\s*(20\d{2})年度\s*(?:春季|秋季|冬季|夏季)?(?:リーグ戦|大会|選手権)", t)
+    if year and date(int(year[1]) + 1, 3, 31) < TODAY:
+        return "過年度大会候補"
+
+    # A dated notice can be archived only when its URL agrees with the
+    # title date, it is at least one year old, and there are no date clues.
+    posted = re.match(r"^\s*(20\d{2})[./-](\d{1,2})[./-](\d{1,2})(?!\d)", t)
+    if posted and not any(info.values()) and not EVERGREEN.search(t):
+        try:
+            published = date(*map(int, posted.groups()))
+        except ValueError:
+            published = None
+        if published and (TODAY - published).days >= 365:
+            path = unquote(urlparse(url).path)
+            stamp = f"/{published.year}/{published.month:02d}/{published.day:02d}/"
+            if stamp in path and OLD_ARTICLE_NOTICE.search(t):
+                return "古い個別告知候補"
+
+    return ""
+
+
 def main():
     clock = time.monotonic()
 
-    print("Kansai Sports Collector - Precision Filter Edition")
+    print("Kansai Sports Collector - v0.6 Candidate Cleanup")
     print("Search period:", TODAY, "-", LIMIT)
 
     states = [
@@ -579,6 +619,7 @@ def main():
     fetched = {}
     related = set()
     rejects = Counter()
+    cleanup_rejected = {}
 
     def add(s, title, url, body, checked):
         if is_listing(url, title):
@@ -610,6 +651,14 @@ def main():
 
         info = context_dates(title, body)
 
+        cleanup = candidate_rejection(title, url, info)
+        if cleanup:
+            rejects[cleanup] += 1
+            cleanup_rejected[url] = (cleanup, title)
+            found.pop(url, None)
+            return
+
+        cleanup_rejected.pop(url, None)
         found[url] = dict(
             region=s["region"],
             source=s["name"],
@@ -795,6 +844,10 @@ def main():
         if i["status"] in ("応募締切済候補", "過去開催候補"):
             print(i["status"], i["title"], url)
 
+    print("\n===== CLEANUP EXCLUDED LIST =====")
+    for url, (why, title) in cleanup_rejected.items():
+        print(why, title, url)
+
     save_results(candidates, connected, len(fetched))
     print("\n===== END =====")
 
@@ -826,8 +879,20 @@ EVENT_LABEL = re.compile(
 )
 APPLICATIONS = {}
 def evidence(s):
-    cleaned = FEE_ONLY.sub(" ", norm(s))
-    return _old_evidence(cleaned)
+    # Process clauses separately; keep searching after a disclaimer.
+    for line in re.split(r"[\n。！？!?]", norm(s)):
+        compact = re.sub(r"[ \t\r\u3000]+", "", line)
+        cleaned = FEE_ONLY.sub(" ", compact)
+        if re.search(
+            r"無料招待(?:チケット|券)からのランクアップ"
+            r"|無料招待(?:チケット|券)の(?:変更|払い戻し|払戻し)",
+            cleaned
+        ):
+            continue
+        found = _old_evidence(cleaned)
+        if found:
+            return found
+    return ""
 
 
 def context_dates(title, body):
