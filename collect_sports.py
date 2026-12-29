@@ -103,7 +103,13 @@ GENERAL = re.compile(
 AGENT = "KansaiSportsCollector/1.0"
 ROBOTS, LAST_ACCESS = {}, {}
 
-MAX_PAGES, MAX_DEPTH, MAX_RUNTIME = 12, 3, 600
+MAX_PAGES, MAX_DEPTH = 12, 3
+# Separate launch budgets: HTML first, then a dedicated PDF phase.
+# The workflow already has a 15-minute timeout.
+MAX_HTML_RUNTIME = 600
+MAX_PDF_RUNTIME = 180
+MAX_TOTAL_RUNTIME = 810
+PDF_START_MARGIN = 20
 MAX_PDF_TOTAL = 24
 MAX_PDF_PER_SOURCE = 2
 MAX_PDF_BYTES = 5 * 1024 * 1024
@@ -687,7 +693,7 @@ def read_pdf(url):
 def main():
     clock = time.monotonic()
 
-    print("Kansai Sports Collector - v0.9 PDF Text Support / 50 Sources")
+    print("Kansai Sports Collector - v0.10 Dedicated PDF Time / 50 Sources")
     print("Search period:", TODAY, "-", LIMIT)
 
     states = [
@@ -764,11 +770,11 @@ def main():
             )
         )
 
-    while time.monotonic()-clock < MAX_RUNTIME:
+    while time.monotonic()-clock < MAX_HTML_RUNTIME:
         active = False
 
         for s in states:
-            if time.monotonic()-clock >= MAX_RUNTIME:
+            if time.monotonic()-clock >= MAX_HTML_RUNTIME:
                 break
 
             if not s["q"] or s["attempts"] >= MAX_PAGES:
@@ -872,21 +878,33 @@ def main():
         st["name"] for st in states
         if st["q"] and st["attempts"] < MAX_PAGES
     ]
-    if pending and time.monotonic() - clock >= MAX_RUNTIME:
+    if pending and time.monotonic() - clock >= MAX_HTML_RUNTIME:
         print("[TIME LIMIT] Remaining sources:", len(pending), ", ".join(pending))
 
-    # HTML has priority. Only spend the remaining runtime on selected PDFs.
+    # Start a separate timer even if HTML has used its full budget.
+    pdf_clock = time.monotonic()
+    html_seconds = int(pdf_clock - clock)
+    pdf_deadline = min(
+        pdf_clock + MAX_PDF_RUNTIME,
+        clock + MAX_TOTAL_RUNTIME - PDF_START_MARGIN
+    )
+    pdf_stop = "selected links exhausted or per-source limit"
     print("\n===== PDF SCAN =====")
+    print("HTML elapsed seconds:", html_seconds)
+    print("PDF phase budget seconds:", max(0, int(pdf_deadline - pdf_clock)))
     print("PDF links selected:", len(pdf_jobs))
     if not shutil.which("pdftotext"):
+        pdf_stop = "pdftotext unavailable"
         print("[PDF SKIP] pdftotext unavailable; HTML results retained")
     else:
         for url, (priority, st, label, parent) in sorted(
             pdf_jobs.items(), key=lambda item: item[1][0]
         ):
             if sum(pdf_attempts.values()) >= MAX_PDF_TOTAL:
+                pdf_stop = "total PDF limit"
                 break
-            if time.monotonic() - clock >= MAX_RUNTIME - 30:
+            if time.monotonic() >= pdf_deadline - PDF_START_MARGIN:
+                pdf_stop = "PDF time budget"
                 print("[PDF TIME LIMIT] HTML results retained")
                 break
             if pdf_attempts[st["name"]] >= MAX_PDF_PER_SOURCE:
@@ -912,6 +930,8 @@ def main():
             add(st, name, url, body, True, pdf=True)
             if url in found:
                 found[url]["title"] = "【PDF】" + found[url]["title"]
+
+    pdf_seconds = int(time.monotonic() - pdf_clock)
 
     unique = {}
 
@@ -961,7 +981,11 @@ def main():
     print("Total sports links:", len(related))
     print("Total candidate links:", len(candidates))
     print("PDF links selected:", len(pdf_jobs))
+    print("HTML elapsed seconds:", html_seconds)
+    print("PDF elapsed seconds:", pdf_seconds)
+    print("PDF stop reason:", pdf_stop)
     print("PDF attempts:", sum(pdf_attempts.values()))
+    print("PDF not attempted:", len(pdf_jobs) - sum(pdf_attempts.values()))
     print("PDF text read:", pdf_read)
     print("PDF read failures:", pdf_failed)
     print("PDF viewing candidates:", sum(
