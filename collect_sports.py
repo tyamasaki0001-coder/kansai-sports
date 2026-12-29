@@ -110,8 +110,8 @@ MAX_HTML_RUNTIME = 600
 MAX_PDF_RUNTIME = 180
 MAX_TOTAL_RUNTIME = 810
 PDF_START_MARGIN = 20
-MAX_PDF_TOTAL = 24
-MAX_PDF_PER_SOURCE = 2
+MAX_PDF_TOTAL = 100
+MAX_PDF_PER_SOURCE = 10
 MAX_PDF_BYTES = 5 * 1024 * 1024
 MAX_PDF_PAGES = 10
 PDF_NOTICE = re.compile(
@@ -693,7 +693,7 @@ def read_pdf(url):
 def main():
     clock = time.monotonic()
 
-    print("Kansai Sports Collector - v0.10 Dedicated PDF Time / 50 Sources")
+    print("Kansai Sports Collector - v0.11 Expanded PDF Coverage / 50 Sources")
     print("Search period:", TODAY, "-", LIMIT)
 
     states = [
