@@ -121,6 +121,7 @@ GENERAL = re.compile(
 
 AGENT = "KansaiSportsCollector/1.0"
 ROBOTS, LAST_ACCESS = {}, {}
+ROBOTS_FAILURE = {}
 
 MAX_PAGES, MAX_DEPTH = 12, 3
 # Separate launch budgets: HTML first, then a dedicated PDF phase.
@@ -131,6 +132,7 @@ MAX_TOTAL_RUNTIME = 810
 PDF_START_MARGIN = 20
 MAX_PDF_TOTAL = 100
 MAX_PDF_PER_SOURCE = 10
+MAX_PDF_EXTRA_PER_SOURCE = 4
 MAX_PDF_BYTES = 15 * 1024 * 1024
 MAX_OCR_DOCUMENTS = 5
 MAX_OCR_PAGES = 2
@@ -306,6 +308,10 @@ def allowed(url):
                 rp.parse([])
             else:
                 ROBOTS[root] = None
+                code = getattr(e, "code", None)
+                ROBOTS_FAILURE[root] = (
+                    "HTTP " + str(code) if code else type(e).__name__
+                )
                 return False
 
         ROBOTS[root] = rp
@@ -313,6 +319,16 @@ def allowed(url):
     rp = ROBOTS[root]
 
     return bool(rp and rp.can_fetch(AGENT, url))
+
+
+def robots_failure_reason(url):
+    p = urlparse(url)
+    root = p.scheme + "://" + p.netloc
+    if root in ROBOTS_FAILURE:
+        return "robots.txt取得不可 (" + ROBOTS_FAILURE[root] + ")"
+    if ROBOTS.get(root) is not None:
+        return "robots.txt巡回不可"
+    return "robots.txt取得不可または巡回不可"
 
 
 def wait_access(url):
@@ -359,7 +375,7 @@ OPENER = build_opener(Redirect())
 
 def get_page(url):
     if not allowed(url):
-        raise RuntimeError("robots.txt restricted or unavailable")
+        raise RuntimeError("robots.txt restricted or unavailable: " + robots_failure_reason(url))
 
     wait_access(url)
 
@@ -581,6 +597,8 @@ def classify(info, checked):
         return bool(v) and all(k for _, k in v)
 
     if known(e) and max(x for x, _ in e) < TODAY:
+        if any(x >= TODAY for x, _ in d + s):
+            return "日付要確認"
         return "過去開催候補"
 
     if known(d) and max(x for x, _ in d) < TODAY:
@@ -676,7 +694,7 @@ def is_pdf_link(url):
 def pdf_priority(name, parent, source):
     if evidence(name):
         return 0
-    if re.search(r"観戦|観覧|招待|入場|チケット", name):
+    if re.search(r"観戦|観覧|招待|入場|チケット", name) or evidence(parent):
         return 1
     if PDF_NOTICE.search(name):
         return 2
@@ -685,6 +703,21 @@ def pdf_priority(name, parent, source):
         if PDF_NOTICE.search(parent) or evidence(parent):
             return 2
     return None
+
+
+def ordered_pdf_jobs(jobs):
+    # Round robin within equally promising links, so one source cannot
+    # consume the entire budget before other sources are considered.
+    for rank in sorted({job[0] for job in jobs.values()}):
+        pools = {}
+        for url, job in jobs.items():
+            if job[0] == rank:
+                pools.setdefault(job[1]["name"], deque()).append((url, job))
+        while pools:
+            for source in list(pools):
+                yield pools[source].popleft()
+                if not pools[source]:
+                    del pools[source]
 
 
 # PDF layout can put a fee label and its value in separate columns.
@@ -914,6 +947,8 @@ def html_failure_category(exc):
     msg = str(exc)
     if isinstance(exc, HTTPError):
         return "HTTP " + str(exc.code)
+    if "robots.txt restricted or unavailable: " in msg:
+        return msg.split(": ", 1)[1]
     if "robots.txt restricted or unavailable" in msg:
         return "robots.txt取得不可または巡回不可"
     if "Crawl delay too long" in msg:
@@ -935,7 +970,7 @@ def html_failure_category(exc):
 def main():
     clock = time.monotonic()
 
-    print("Kansai Sports Collector - v0.15 Priority Crawl / 60 Sources")
+    print("Kansai Sports Collector - v0.16 Date and Viewing Precision / 60 Sources")
     print("Search period:", TODAY, "-", LIMIT)
 
     states = [
@@ -1019,6 +1054,15 @@ def main():
             return
 
         info = pdf_context_dates(title, body) if pdf and checked else context_dates(title, body)
+        if pdf and checked:
+            spectator_application = any(
+                re.search(r"観戦|観覧|招待|入場券|観客|チケット", line)
+                and re.search(r"申込|応募|受付|締切|締め切り|募集", line)
+                for line in re.split(r"[\n。！？]", norm(body))
+            )
+            if not spectator_application:
+                info["starts"] = []
+                info["deadlines"] = []
         if ocr:
             # OCR can misread year digits: never claim OCR dates are confirmed.
             info = {k: [(d, False) for d, _ in v] for k, v in info.items()}
@@ -1033,6 +1077,11 @@ def main():
             return
 
         cleanup_rejected.pop(url, None)
+        status = "日付要確認" if ocr else classify(info, checked)
+        # PDF archives may mix schedules from several years. Only the
+        # existing conservative archive test can discard a past PDF.
+        if pdf and status in ("過去開催候補", "応募締切済候補"):
+            status = "日付要確認"
         found[url] = dict(
             region=s["region"],
             source=s["name"],
@@ -1041,9 +1090,7 @@ def main():
             info=info,
             checked=checked,
             pdf=pdf,
-            status=(
-                "日付要確認" if pdf else classify(info, checked)
-            )
+            status=status
         )
 
     while time.monotonic()-clock < MAX_HTML_RUNTIME:
@@ -1184,9 +1231,15 @@ def main():
         pdf_stop = "pdftotext unavailable"
         print("[PDF SKIP] pdftotext unavailable; HTML results retained")
     else:
-        for url, (priority, st, label, parent) in sorted(
-            pdf_jobs.items(), key=lambda item: item[1][0]
-        ):
+        ordered = list(ordered_pdf_jobs(pdf_jobs))
+        deferred = []
+        # Retry only *unattempted* links after the fair first pass, not
+        # failed/blocked URLs. Keep global count and time limits.
+        def pdf_passes():
+            yield from ordered
+            yield from deferred
+        pdf_extra_attempts = 0
+        for url, (priority, st, label, parent) in pdf_passes():
             if sum(pdf_attempts.values()) >= MAX_PDF_TOTAL:
                 pdf_stop = "total PDF limit"
                 break
@@ -1195,7 +1248,12 @@ def main():
                 print("[PDF TIME LIMIT] HTML results retained")
                 break
             if pdf_attempts[st["name"]] >= MAX_PDF_PER_SOURCE:
-                continue
+                if (url, (priority, st, label, parent)) not in deferred:
+                    deferred.append((url, (priority, st, label, parent)))
+                    continue
+                if pdf_attempts[st["name"]] >= MAX_PDF_PER_SOURCE + MAX_PDF_EXTRA_PER_SOURCE:
+                    continue
+                pdf_extra_attempts += 1
             pdf_attempts[st["name"]] += 1
             try:
                 body = read_pdf(url)
@@ -1306,6 +1364,7 @@ def main():
     print("PDF stop reason:", pdf_stop)
     print("PDF attempts:", sum(pdf_attempts.values()))
     print("PDF not attempted:", len(pdf_jobs) - sum(pdf_attempts.values()))
+    print("PDF extra attempts:", locals().get("pdf_extra_attempts", 0))
     print("PDF text read:", pdf_read)
     print("PDF read failures:", pdf_failed)
     print("OCR queued:", len(ocr_queue))
@@ -1323,6 +1382,20 @@ def main():
         i.get("pdf", False) and i["checked"] for i in candidates.values()
     ))
     print("除外・重複検出:", dict(rejects))
+    review = Counter()
+    for item in candidates.values():
+        if item["status"] != "日付要確認":
+            continue
+        info = item["info"]
+        if not item["checked"]:
+            review["本文未取得"] += 1
+        elif not any(info.values()):
+            review["開催日・応募日なし"] += 1
+        elif any(not k for values in info.values() for _, k in values):
+            review["年未確定・OCR含む"] += 1
+        else:
+            review["日付の役割・複数期限要確認"] += 1
+    print("Date review details:", dict(review))
 
     for g in groups:
         print(g + ":", counts[g])
@@ -1393,11 +1466,33 @@ EVENT_LABEL = re.compile(
     r"|(?:^|[ \t])(?:日程|試合日|開催日)[ \t]*[:：]"
 )
 APPLICATIONS = {}
+NON_VIEW_FREE = re.compile(
+    r"(?:配信|ライブ配信|視聴|体験|参加|出場|登録|駐車|送迎|シャトルバス|入会|年会費|会員登録|会員入会)(?:料金|料|費)?(?:は|が|も|[:：])?(?:無料|無償|0円|不要)"
+    r"|(?:無料|無償)(?:の)?(?:配信|ライブ配信|視聴|体験|参加|出場|登録|駐車場|送迎|シャトルバス|入会|会員登録)"
+)
+DENIED_VIEW = re.compile(
+    r"無料(?:では(?:ない|ありません|ございません|なく)|不可|対象外)"
+    r"|(?:無料(?:観戦|観覧|招待|入場)|観戦|観覧|入場)(?:は|が)?(?:不可|禁止|できない|できません|対象外)"
+    r"|無観客"
+)
+PAID_VIEW = re.compile(
+    r"(?:観戦|観覧|入場)(?:料(?:金)?|費)?(?:は|が|[:：])?(?:有料|[1-9][\d,]*円)"
+    r"|(?:チケット代|チケット料金)(?:は|が|[:：])?(?:有料|[1-9][\d,]*円)"
+)
+EXPLICIT_VIEW_FREE = re.compile(
+    r"(?:観戦|観覧|入場)(?:料(?:金)?|費)?(?:は|が|も|[:：])?(?:無料|無償|0円|不要)"
+    r"|無料(?:観戦|観覧|招待|入場)|観戦招待|(?:市民|区民|町民|府民|県民)招待"
+)
+
 def evidence(s):
     # Process clauses separately; keep searching after a disclaimer.
     for line in re.split(r"[\n。！？!?]", norm(s)):
         compact = re.sub(r"[ \t\r\u3000]+", "", line)
-        cleaned = FEE_ONLY.sub(" ", compact)
+        cleaned = NON_VIEW_FREE.sub(" ", FEE_ONLY.sub(" ", compact))
+        if DENIED_VIEW.search(compact):
+            continue
+        if PAID_VIEW.search(cleaned) and not EXPLICIT_VIEW_FREE.search(cleaned):
+            continue
         if re.search(
             r"無料招待(?:チケット|券)からのランクアップ"
             r"|無料招待(?:チケット|券)の(?:変更|払い戻し|払戻し)",
@@ -1407,8 +1502,77 @@ def evidence(s):
         found = _old_evidence(cleaned)
         if found:
             return found
+        # Explicit spectator zero-price expressions (not entry/registration fees).
+        if EXPLICIT_VIEW_FREE.search(cleaned) and not has(compact, EXCLUDE):
+            if not CHILD.search(compact) or re.search(r"招待|一般|全員", compact):
+                return compact[:160]
     return ""
 
+
+ROLE_FIELD = re.compile(
+    r"(?P<period>(?:募集|応募|申込(?:み)?|受付)期間)"
+    r"|(?P<dead>応募締切(?:日|日時)?|申込(?:み)?締切(?:日|日時)?|応募期限|申込(?:み)?期限|受付期限|締め?切り|締切)"
+    r"|(?P<start>応募開始|募集開始|受付開始|申込(?:み)?開始)"
+    r"|(?P<event>開催日時?|開催期日|開催期間|開催日|試合日時?|試合日|大会日程|競技日程|試合日程|期日|日時|日程)"
+    r"|(?P<other>公開日|掲載日|更新日|発表日|最終更新|会場|場所|集合時間|開場時間)"
+)
+SHORT_DATE = re.compile(r"^\s*(?:\([^)]*\))?\s*(?:[-–—~〜～]|から|・|、|及び|および|と)\s*(\d{1,2})日(?!間)")
+
+def field_dates(value):
+    values = list(dates(value))
+    # A second day in a same-month series inherits its explicit year/month.
+    # Example: 2027年1月9日(土)・10日(日). No year is invented.
+    for match in PAT.finditer(norm(value)):
+        short = SHORT_DATE.match(norm(value)[match.end():])
+        if not short:
+            continue
+        first = dates(match.group())
+        if not first:
+            continue
+        d, known = first[0]
+        try:
+            end = date(d.year, d.month, int(short[1]))
+        except ValueError:
+            continue
+        if end >= d:
+            values.append((end, known))
+    return unique_dates(values)
+
+def labelled_dates(text):
+    fields = {"events": [], "deadlines": [], "starts": []}
+    lines = [x.strip() for x in re.split(r"[\n。！？]", norm(text)) if x.strip()]
+    for i, line in enumerate(lines):
+        markers = list(ROLE_FIELD.finditer(line))
+        for j, match in enumerate(markers):
+            role = match.lastgroup
+            if role == "other":
+                continue
+            limit = markers[j+1].start() if j+1 < len(markers) else len(line)
+            value = line[match.end():limit].strip(" :：・")
+            first = PAT.search(value)
+            if not first and j+1 == len(markers) and not value and i+1 < len(lines):
+                value = lines[i+1]
+                # A new field is not a continuation.
+                if ROLE_FIELD.match(value):
+                    continue
+                value = ROLE_FIELD.split(value, maxsplit=1)[0]
+                first = PAT.search(value)
+            if not first or first.start() > 12:
+                continue
+            # Avoid treating references like "締切までの案内" as date labels.
+            if re.search(r"掲載|更新|発表|公開", value[:first.start()]):
+                continue
+            ds = field_dates(value)
+            if role == "period" and len(ds) == 2:
+                fields["starts"].append(ds[0])
+                fields["deadlines"].append(ds[1])
+            elif role == "dead" and len(ds) == 1:
+                fields["deadlines"].extend(ds)
+            elif role == "start" and len(ds) == 1:
+                fields["starts"].extend(ds)
+            elif role == "event":
+                fields["events"].extend(ds)
+    return {k: unique_dates(v) for k,v in fields.items()}
 
 def context_dates(title, body):
     info = _old_context_dates(title, body)
@@ -1484,7 +1648,21 @@ def context_dates(title, body):
                     events.extend(dates(m.group()))
 
     info["events"] = events
-
+    # Prefer explicit labels over looser body scans for each date role.
+    # Keep title bracket deadlines as well, if separately stated.
+    labelled = labelled_dates(body)
+    title_clean = re.sub(r"^\s*20\d{2}[./-]\d{1,2}[./-]\d{1,2}(?!\d)\s*", "", norm(title))
+    title_fields = labelled_dates(title_clean)
+    for role in info:
+        if labelled[role]:
+            info[role] = labelled[role]
+        if title_fields[role]:
+            info[role].extend(title_fields[role])
+    # Remove duplicate inferred years when an explicitly dated equivalent
+    # month/day is present in the same role, without changing other dates.
+    for role, values in info.items():
+        confirmed = {(d.month,d.day) for d,k in values if k}
+        info[role] = [(d,k) for d,k in values if k or (d.month,d.day) not in confirmed]
     return {k: unique_dates(v) for k, v in info.items()}
 
 
