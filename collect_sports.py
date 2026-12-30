@@ -7,6 +7,8 @@ from urllib.error import HTTPError, URLError
 from html.parser import HTMLParser
 from collections import deque, Counter
 import re
+import heapq
+import socket
 import time
 import unicodedata
 import shutil
@@ -884,18 +886,67 @@ def read_pdf(url):
     return body
 
 
+# Prioritize useful links across the entire pending queue for each source.
+# Keep generic news entrances so new invitations can be discovered.
+NEWS_GATE = re.compile(
+    r"ニュース(?:一覧)?|お知らせ(?:一覧)?|新着情報|最新情報"
+    r"|イベント(?:情報|一覧)?|募集(?:情報|一覧)?|イベント・地域連携"
+)
+STATIC_NAV = re.compile(
+    r"チケット購入方法|チケット購入ガイド|座席図|席割図|会場アクセス"
+    r"|チケット価格・席割図|年間チケット|シーズンチケット|シーズンシート"
+    r"|選手紹介|スタッフ紹介|会員規約"
+)
+
+def crawl_rank(name, ev):
+    label = re.sub(r"\s+", "", norm(name))
+    if ev:
+        return 0
+    if re.search(r"招待|観戦募集|応援デー|観戦企画|入場無料|無料観戦", label):
+        return 1
+    if re.search(r"チケット|観戦|試合日程|大会日程|大会要項|競技要項|開催要項|試合情報", label):
+        return 2
+    if NEWS_GATE.fullmatch(label):
+        return 3
+    return 4
+
+def html_failure_category(exc):
+    msg = str(exc)
+    if isinstance(exc, HTTPError):
+        return "HTTP " + str(exc.code)
+    if "robots.txt restricted or unavailable" in msg:
+        return "robots.txt取得不可または巡回不可"
+    if "Crawl delay too long" in msg:
+        return "巡回間隔制限"
+    if "Redirect restricted" in msg:
+        return "転送先巡回不可"
+    if "Not HTML" in msg:
+        return "HTML以外"
+    if isinstance(exc, (TimeoutError, socket.timeout)) or (
+        isinstance(exc, URLError) and isinstance(exc.reason, (TimeoutError, socket.timeout))
+    ):
+        return "通信タイムアウト"
+    if isinstance(exc, URLError):
+        return "接続エラー"
+    if isinstance(exc, UnicodeError):
+        return "文字コードエラー"
+    return type(exc).__name__
+
 def main():
     clock = time.monotonic()
 
-    print("Kansai Sports Collector - v0.14 Expanded Official Sources / 60 Sources")
+    print("Kansai Sports Collector - v0.15 Priority Crawl / 60 Sources")
     print("Search period:", TODAY, "-", LIMIT)
 
     states = [
         dict(
             region=r, name=n, url=u,
             host=urlparse(u).netloc,
-            q=deque([(u, 0, n)]),
-            seen={u},
+            q=[(-1, 0, 0, u, n)],
+            queued={u: (-1, 0)},
+            seq=0,
+            seen=set(),
+            root_failure="",
             attempts=0,
             checked=0,
             connected=False
@@ -908,6 +959,9 @@ def main():
     related = set()
     rejects = Counter()
     cleanup_rejected = {}
+    html_failures = Counter()
+    priority_checked = 0
+    nav_skipped = set()
     pdf_jobs = {}
     pdf_attempts = Counter()
     pdf_read = 0
@@ -999,12 +1053,20 @@ def main():
             if time.monotonic()-clock >= MAX_HTML_RUNTIME:
                 break
 
-            if not s["q"] or s["attempts"] >= MAX_PAGES:
+            if not s["queued"] or s["attempts"] >= MAX_PAGES:
+                continue
+
+            # Stale entries remain in the heap after a priority upgrade.
+            while s["q"]:
+                rank, depth, _, url, title = heapq.heappop(s["q"])
+                if s["queued"].get(url) == (rank, depth):
+                    del s["queued"][url]
+                    s["seen"].add(url)
+                    break
+            else:
                 continue
 
             active = True
-
-            url, depth, title = s["q"].popleft()
             s["attempts"] += 1
 
             try:
@@ -1014,10 +1076,16 @@ def main():
                 links, body, h1, base = fetched[url]
 
             except Exception as e:
-                print("[SKIP]", s["name"], e)
+                category = html_failure_category(e)
+                html_failures[category] += 1
+                if depth == 0:
+                    s["root_failure"] = category
+                print("[SKIP]", s["name"], category, str(e), url)
                 continue
 
             s["checked"] += 1
+            if rank in (0, 1):
+                priority_checked += 1
 
             if depth == 0:
                 s["connected"] = True
@@ -1030,8 +1098,6 @@ def main():
                     h1 if h1 and has(h1, SPORTS) else title,
                     base, body, True
                 )
-
-            next_pages = []
 
             for name, link in links:
                 if has(name, EXCLUDE):
@@ -1052,10 +1118,13 @@ def main():
                                 pdf_jobs[link] = job
                     continue
 
-                if not (has(name, SPORTS) or ev):
+                sports_link = bool(has(name, SPORTS) or ev)
+                label = re.sub(r"\s+", "", norm(name))
+                if not sports_link and not NEWS_GATE.fullmatch(label):
                     continue
 
-                related.add(link)
+                if sports_link:
+                    related.add(link)
 
                 if ev and not is_listing(link, name):
                     add(s, name, link, "", False)
@@ -1073,32 +1142,28 @@ def main():
                 ):
                     continue
 
-                s["seen"].add(link)
+                if not ev and STATIC_NAV.fullmatch(label):
+                    nav_skipped.add(link)
+                    continue
 
-                rank = (
-                    0 if ev
-                    else 1 if has(
-                        name,
-                        ["招待", "観戦", "チケット", "試合日程"]
-                    )
-                    else 2
-                )
-
-                next_pages.append(
-                    (rank, link, depth+1, name)
-                )
-
-            for _, link, level, name in sorted(
-                next_pages, key=lambda x: x[0]
-            ):
-                s["q"].append((link, level, name))
+                new_rank = crawl_rank(name, ev)
+                new_depth = depth + 1
+                prev = s["queued"].get(link)
+                if prev is not None and prev <= (new_rank, new_depth):
+                    continue
+                # A more informative anchor can upgrade an already queued URL.
+                s["seq"] += 1
+                s["queued"][link] = (new_rank, new_depth)
+                heapq.heappush(s["q"], (
+                    new_rank, new_depth, s["seq"], link, name
+                ))
 
         if not active:
             break
 
     pending = [
         st["name"] for st in states
-        if st["q"] and st["attempts"] < MAX_PAGES
+        if st["queued"] and st["attempts"] < MAX_PAGES
     ]
     if pending and time.monotonic() - clock >= MAX_HTML_RUNTIME:
         print("[TIME LIMIT] Remaining sources:", len(pending), ", ".join(pending))
@@ -1199,12 +1264,17 @@ def main():
 
     print("\n===== SOURCE SUMMARY =====")
 
+    unconnected = {}
     for s in states:
+        if not s["connected"]:
+            unconnected[s["name"]] = s["root_failure"] or "HTML時間上限等で未試行"
         print(
             s["name"],
             "成功" if s["connected"] else "未取得",
             "Pages:", s["checked"]
         )
+        if not s["connected"]:
+            print("  未取得理由:", unconnected[s["name"]])
 
     groups = [
         "応募期限内候補",
@@ -1226,6 +1296,10 @@ def main():
     print("Total pages checked:", len(fetched))
     print("Total sports links:", len(related))
     print("Total candidate links:", len(candidates))
+    print("HTML priority pages checked:", priority_checked)
+    print("HTML static navigation skipped:", len(nav_skipped))
+    print("HTML failure details:", dict(html_failures))
+    print("Unconnected source details:", unconnected)
     print("PDF links selected:", len(pdf_jobs))
     print("HTML elapsed seconds:", html_seconds)
     print("PDF elapsed seconds:", pdf_seconds)
