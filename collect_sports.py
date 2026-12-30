@@ -139,6 +139,11 @@ MAX_OCR_DOCUMENTS = 8
 MAX_OCR_PAGES = 2
 MAX_OCR_SECONDS = 50
 MAX_ROOT_RETRIES = 4
+STATE_MAX_AGE = 7
+STATE_MAX_PENDING = 300
+STATE_MAX_RECENT = 600
+PRIOR_CANDIDATE_AGE = 3
+MAX_PRIOR_HTML_PER_SOURCE = 3
 MAX_PDF_PAGES = 10
 PDF_NOTICE = re.compile(
     r"観戦|観覧|招待|入場|チケット|大会要項|開催要項|競技要項|実施要項"
@@ -727,13 +732,26 @@ def pdf_priority(name, parent, source):
     return None
 
 
-def ordered_pdf_jobs(jobs):
-    # Round robin within equally promising links, so one source cannot
-    # consume the entire budget before other sources are considered.
-    for rank in sorted({job[0] for job in jobs.values()}):
+def ordered_pdf_jobs(jobs, backlog=None, recent=None, active=None):
+    # Fresh explicit invitations first; then postponed PDFs, fresh
+    # ordinary PDFs, and recently read PDFs. Fair within each tier.
+    backlog = backlog or {}
+    recent = recent or {}
+    active = active or set()
+    def rank_for(url, job):
+        if url in backlog:
+            return (1, job[0])
+        if url not in recent and job[0] == 0:
+            return (0, job[0])
+        if url in active:
+            return (2, -1)
+        if url in recent:
+            return (3, job[0])
+        return (2, job[0])
+    for rank in sorted({rank_for(url, job) for url, job in jobs.items()}):
         pools = {}
         for url, job in jobs.items():
-            if job[0] == rank:
+            if rank_for(url, job) == rank:
                 pools.setdefault(job[1]["name"], deque()).append((url, job))
         while pools:
             for source in list(pools):
@@ -989,10 +1007,119 @@ def html_failure_category(exc):
         return "文字コードエラー"
     return type(exc).__name__
 
+def prior_day(value, max_age):
+    try:
+        d = date.fromisoformat(str(value)[:10])
+        if 0 <= (TODAY-d).days <= max_age:
+            return d.isoformat()
+    except (ValueError, TypeError):
+        pass
+    return ""
+
+def state_url(url, st, pdf=False):
+    if not isinstance(url, str) or len(url) > 2048:
+        return False
+    try:
+        p = urlparse(url)
+        return (p.scheme in ("http", "https") and p.netloc == st["host"]
+                and not p.username and not p.password and not p.fragment
+                and bool(is_pdf_link(url)) == pdf)
+    except ValueError:
+        return False
+
+def previous_results():
+    # The existing Actions workflow deletes the working JSON before running,
+    # but the checkout still contains the preceding published file in HEAD.
+    # Read that local git object only; no network or additional permissions.
+    path = Path("auto-results.json")
+    try:
+        if path.is_file() and path.stat().st_size <= 3_000_000:
+            raw = path.read_bytes()
+        else:
+            spec = "HEAD:auto-results.json"
+            size = subprocess.run(["git","cat-file","-s",spec], capture_output=True, timeout=3)
+            if size.returncode or not size.stdout.strip().isdigit() or int(size.stdout) > 3_000_000:
+                return {}
+            run = subprocess.run(["git","show",spec], capture_output=True, timeout=4)
+            if run.returncode:
+                return {}
+            raw = run.stdout
+        data = json.loads(raw)
+        if isinstance(data, dict) and data.get("schema_version") == 1 and prior_day(data.get("updated_at"), STATE_MAX_AGE):
+            return data
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+    return {}
+
+def load_previous(states):
+    data = previous_results()
+    sources = {s["name"]:s for s in states}
+    backlog, recent, candidates = {}, {}, {}
+    state = data.get("collector_state")
+    if not isinstance(state, dict) or state.get("version") != 1:
+        state = {}
+    for row in (state.get("pending_pdfs") or [])[:STATE_MAX_PENDING] if isinstance(state.get("pending_pdfs"),list) else []:
+        if not isinstance(row, dict):
+            continue
+        st = sources.get(row.get("source")) if isinstance(row.get("source"),str) else None
+        url = row.get("url")
+        first = prior_day(row.get("first_seen"), STATE_MAX_AGE)
+        if st and first and state_url(url, st, True):
+            label, parent = str(row.get("label",""))[:300], str(row.get("parent",""))[:300]
+            rank = pdf_priority(label, parent, st["name"])
+            if rank is not None:
+                backlog[url] = (rank, st, label, parent, first)
+    for row in (state.get("recent_pdfs") or [])[:STATE_MAX_RECENT] if isinstance(state.get("recent_pdfs"),list) else []:
+        if not isinstance(row,dict):
+            continue
+        st = sources.get(row.get("source")) if isinstance(row.get("source"),str) else None
+        when = prior_day(row.get("read_day"), STATE_MAX_AGE)
+        url = row.get("url")
+        if st and when and state_url(url, st, True):
+            recent[url] = (st["name"],when)
+    for row in (data.get("items") or [])[:600] if isinstance(data.get("items"),list) else []:
+        if not isinstance(row,dict):
+            continue
+        st = sources.get(row.get("source")) if isinstance(row.get("source"),str) else None
+        url = row.get("url")
+        if not st or not isinstance(url,str):
+            continue
+        try:
+            pdf = is_pdf_link(url)
+        except ValueError:
+            continue
+        when = prior_day(row.get("last_observed",data.get("updated_at")), PRIOR_CANDIDATE_AGE)
+        if not when or not state_url(url, st, pdf):
+            continue
+        title, reason = str(row.get("title",""))[:500], str(row.get("reason",""))[:500]
+        if not title or not reason:
+            continue
+        info = {}
+        for key, field in (("events","event_dates"),("starts","start_dates"),("deadlines","deadline_dates")):
+            items = row.get(field)
+            values = []
+            if isinstance(items,list):
+                for x in items[:30]:
+                    try:
+                        if isinstance(x,dict):
+                            values.append((date.fromisoformat(x["date"]), x.get("year_confirmed") is True))
+                    except (ValueError,TypeError,KeyError):
+                        pass
+            info[key] = unique_dates(values)
+        # Do not perpetuate explicitly expired entries.
+        if classify(info, True) in ("過去開催候補","応募締切済候補"):
+            continue
+        candidates[url] = dict(region=st["region"],source=st["name"],title=title,
+            reason=reason.removeprefix("前回取得・今回未確認: "),info=info,checked=False,
+            pdf=pdf,status="日付要確認",last_observed=when,carried=True,
+            previously_checked=(row.get("body_checked") is True or row.get("carried_from_previous") is True))
+    return backlog, recent, candidates
+
+
 def main():
     clock = time.monotonic()
 
-    print("Kansai Sports Collector - v0.17 PDF Expansion and Date Checks / 60 Sources")
+    print("Kansai Sports Collector - v0.18 Continuing Crawl / 60 Sources")
     print("Search period:", TODAY, "-", LIMIT)
 
     states = [
@@ -1012,8 +1139,18 @@ def main():
         for r, n, u in SOURCES
     ]
 
+    backlog, recent_pdfs, prior_candidates = load_previous(states)
+    print("Previous pending PDFs:", len(backlog))
+    print("Previous recent PDFs:", len(recent_pdfs))
+    print("Previous candidate links:", len(prior_candidates))
     found = {}
     fetched = {}
+    refreshed = set()
+    attempted_pdfs = set()
+    deferred_ocr_urls = set()
+    previous_html_checked = 0
+    prior_html_queued = 0
+    prior_pdf_attempted = 0
     related = set()
     rejects = Counter()
     cleanup_rejected = {}
@@ -1040,6 +1177,8 @@ def main():
     def accept_pdf(st, label, parent, url, body, ocr=False):
         nonlocal pdf_read, pdf_price_unknown
         pdf_read += 1
+        recent_pdfs[url] = (st["name"], TODAY.isoformat())
+        refreshed.add(url)
         print("[OCR READ]" if ocr else "[PDF READ]", st["name"], label)
         if pdf_open_only(body) and not pdf_viewing_evidence(body):
             pdf_price_unknown += 1
@@ -1054,6 +1193,8 @@ def main():
             found[url]["title"] = ("【PDF・OCR】" if ocr else "【PDF】") + found[url]["title"]
 
     def add(s, title, url, body, checked, pdf=False, ocr=False):
+        if checked:
+            refreshed.add(url)
         if not pdf and is_listing(url, title):
             rejects["一覧・案内"] += 1
             found.pop(url, None)
@@ -1118,7 +1259,9 @@ def main():
             info=info,
             checked=checked,
             pdf=pdf,
-            status=status
+            status=status,
+            last_observed=TODAY.isoformat(),
+            carried=False
         )
 
     while time.monotonic()-clock < MAX_HTML_RUNTIME:
@@ -1183,8 +1326,11 @@ def main():
                 continue
 
             s["checked"] += 1
-            if rank in (-0.5, 0, 1):
+            if rank in (-0.5, -0.25, 0, 1):
                 priority_checked += 1
+            refreshed.add(url)
+            if url in prior_candidates:
+                previous_html_checked += 1
             if url in found and not found[url]["checked"]:
                 candidate_body_checked += 1
 
@@ -1192,6 +1338,17 @@ def main():
                 s["connected"] = True
                 if s["retry_root"]:
                     retry_success += 1
+                # Recheck at most three previously found same-host HTML
+                # pages, behind fresh explicit invitations.
+                previous = [(u,item) for u,item in prior_candidates.items()
+                            if item["source"] == s["name"] and not item["pdf"] and u != url]
+                for old_url,item in previous[:MAX_PRIOR_HTML_PER_SOURCE]:
+                    if old_url in s["seen"] or old_url in s["queued"]:
+                        continue
+                    s["seq"] += 1
+                    s["queued"][old_url] = (-0.25, 1)
+                    heapq.heappush(s["q"],(-0.25,1,s["seq"],old_url,item["title"]))
+                    prior_html_queued += 1
 
             print("[PAGE]", s["name"], title)
 
@@ -1275,6 +1432,20 @@ def main():
     if pending and time.monotonic() - clock >= MAX_HTML_RUNTIME:
         print("[TIME LIMIT] Remaining sources:", len(pending), ", ".join(pending))
 
+    # Add valid postponed PDF URLs only for sources that connected this
+    # run. They still go through every normal robots and pacing check.
+    for url,(rank,st,label,parent,first) in sorted(backlog.items(),key=lambda x:x[1][4]):
+        if st["connected"] and url not in pdf_jobs:
+            pdf_jobs[url] = (rank,st,label,parent)
+    # Recheck previously published PDF candidates if still relevant.
+    for url,item in prior_candidates.items():
+        if not item["pdf"] or url in pdf_jobs:
+            continue
+        st = next((x for x in states if x["name"] == item["source"] and x["connected"]),None)
+        if st:
+            label = re.sub(r"^【PDF(?:・OCR)?】", "", item["title"])
+            pdf_jobs[url] = (1,st,label,st["name"])
+
     # Start a separate timer even if HTML has used its full budget.
     pdf_clock = time.monotonic()
     html_seconds = int(pdf_clock - clock)
@@ -1291,7 +1462,9 @@ def main():
         pdf_stop = "pdftotext unavailable"
         print("[PDF SKIP] pdftotext unavailable; HTML results retained")
     else:
-        ordered = list(ordered_pdf_jobs(pdf_jobs))
+        ordered = list(ordered_pdf_jobs(pdf_jobs, backlog, recent_pdfs, {
+            u for u,i in prior_candidates.items() if i["pdf"] and i["previously_checked"]
+        }))
         deferred = []
         # Retry only *unattempted* links after the fair first pass, not
         # failed/blocked URLs. Keep global count and time limits.
@@ -1318,6 +1491,9 @@ def main():
                     continue
                 pdf_extra_attempts += 1
             pdf_attempts[st["name"]] += 1
+            attempted_pdfs.add(url)
+            if url in backlog:
+                prior_pdf_attempted += 1
             try:
                 body = read_pdf(url)
             except ImagePDF as exc:
@@ -1325,6 +1501,7 @@ def main():
                     ocr_queue.append((st, label, parent, url, exc.raw))
                     print("[OCR QUEUED]", st["name"], label)
                 else:
+                    deferred_ocr_urls.add(url)
                     ocr_deferred += 1
                     pdf_failed += 1
                     pdf_failures["OCR未実施・件数上限"] += 1
@@ -1346,6 +1523,7 @@ def main():
         language = ocr_language() if ocr_deadline - time.monotonic() >= 6 else ""
         for st, label, parent, url, raw in ocr_queue:
             if not language or ocr_deadline - time.monotonic() < 6:
+                deferred_ocr_urls.add(url)
                 ocr_deferred += 1
                 pdf_failed += 1
                 pdf_failures["OCR未実施・時間または環境"] += 1
@@ -1364,6 +1542,34 @@ def main():
             accept_pdf(st, label, parent, url, body, ocr=True)
 
     pdf_seconds = int(time.monotonic() - pdf_clock)
+
+    # Preserve a dated, previously checked candidate briefly when not
+    # revisited; never claim it was checked today or that offers are open.
+    carried_count = 0
+    for url,item in prior_candidates.items():
+        if url in refreshed or url in found or url in cleanup_rejected:
+            continue
+        if not item["previously_checked"] or not any(k and d >= TODAY for values in (item["info"]["events"],item["info"]["deadlines"]) for d,k in values):
+            continue
+        if url in attempted_pdfs and url not in deferred_ocr_urls:
+            continue
+        item["reason"] = "前回取得・今回未確認: " + item["reason"]
+        found[url] = item
+        carried_count += 1
+
+    # Save only unattempted or OCR-deferred PDFs; failed/denied PDFs are
+    # not added to the carry-over backlog. Keep dates fixed across runs.
+    pending_state = {}
+    for url,(rank,st,label,parent,first) in backlog.items():
+        if not st["connected"] and url not in attempted_pdfs:
+            pending_state[url] = dict(url=url,source=st["name"],label=label,parent=parent,first_seen=first)
+    for url,(rank,st,label,parent) in pdf_jobs.items():
+        if url not in attempted_pdfs or url in deferred_ocr_urls:
+            first = backlog[url][4] if url in backlog else TODAY.isoformat()
+            pending_state[url] = dict(url=url,source=st["name"],label=label[:300],parent=parent[:300],first_seen=first)
+    pending_rows = sorted(pending_state.values(),key=lambda row:row["first_seen"])[:STATE_MAX_PENDING]
+    recent_rows = [dict(url=url,source=source,read_day=when) for url,(source,when) in sorted(recent_pdfs.items(),key=lambda x:x[1][1],reverse=True)[:STATE_MAX_RECENT]]
+    collector_state = dict(version=1,pending_pdfs=pending_rows,recent_pdfs=recent_rows)
 
     unique = {}
 
@@ -1431,6 +1637,12 @@ def main():
     print("PDF attempts:", sum(pdf_attempts.values()))
     print("PDF not attempted:", len(pdf_jobs) - sum(pdf_attempts.values()))
     print("PDF extra attempts:", locals().get("pdf_extra_attempts", 0))
+    print("Previous PDF backlog attempted:", prior_pdf_attempted)
+    print("PDF backlog saved:", len(pending_rows))
+    print("Previous HTML queued:", prior_html_queued)
+    print("Previous HTML checked:", previous_html_checked)
+    print("Previous candidates retained unconfirmed:", carried_count)
+    print("New candidate links:", sum(url not in prior_candidates for url in candidates))
     print("PDF text read:", pdf_read)
     print("PDF read failures:", pdf_failed)
     print("OCR queued:", len(ocr_queue))
@@ -1502,7 +1714,7 @@ def main():
     for url, (why, title) in cleanup_rejected.items():
         print(why, title, url)
 
-    save_results(candidates, connected, len(fetched))
+    save_results(candidates, connected, len(fetched), collector_state)
     print("\n===== END =====")
 
     if connected == 0:
@@ -1579,7 +1791,7 @@ ROLE_FIELD = re.compile(
     r"(?P<period>(?:募集|応募|申込(?:み)?|受付)期間)"
     r"|(?P<dead>応募締切(?:日|日時)?|申込(?:み)?締切(?:日|日時)?|応募期限|申込(?:み)?期限|受付期限|締め?切り|締切)"
     r"|(?P<start>応募開始|募集開始|受付開始|申込(?:み)?開始)"
-    r"|(?P<event>開催日時?|開催期日|開催期間|開催日|試合日時?|試合日|大会日程|競技日程|試合日程|期日|日時|日程)"
+    r"|(?P<event>開催日時?|開催期日|開催期間|開催日|試合日時?|試合日|大会日程|競技日程|試合日程|対象試合|実施日|期日|日時|日程)"
     r"|(?P<other>公開日|掲載日|更新日|発表日|最終更新|会場|場所|集合時間|開場時間)"
 )
 SHORT_DATE = re.compile(r"^\s*(?:\([^)]*\))?\s*(?:[-–—~〜～]|から|・|、|及び|および|と)\s*(\d{1,2})日(?!間)")
@@ -1594,21 +1806,27 @@ def field_dates(value):
     # A second day in a same-month series inherits its explicit year/month.
     # Example: 2027年1月9日(土)・10日(日). No year is invented.
     for match in PAT.finditer(norm(value)):
-        short = SHORT_DATE.match(norm(value)[match.end():])
-        if not short:
-            continue
-        weekday_suffix = re.match(r"\s*\([月火水木金土日](?:曜(?:日)?)?\)", norm(value)[match.end():])
+        rest = norm(value)[match.end():]
+        weekday_suffix = re.match(r"\s*\([月火水木金土日](?:曜(?:日)?)?\)", rest)
         first = dates(match.group() + (weekday_suffix[0] if weekday_suffix else ""))
         if not first:
             continue
         d, known = first[0]
-        try:
-            end = date(d.year, d.month, int(short[1]))
-        except ValueError:
-            continue
-        if end >= d:
-            wd = re.match(r"\s*\(([月火水木金土日])(?:曜(?:日)?)?\)", norm(value)[match.end()+short.end():])
-            values.append((end, known and (not wd or end.weekday() == "月火水木金土日".index(wd[1]))))
+        for _ in range(10):
+            short = SHORT_DATE.match(rest)
+            if not short:
+                break
+            try:
+                end = date(d.year, d.month, int(short[1]))
+            except ValueError:
+                break
+            if end < d:
+                break
+            rest = rest[short.end():]
+            wd = re.match(r"\s*\(([月火水木金土日])(?:曜(?:日)?)?\)", rest)
+            confirmed = known and (not wd or end.weekday() == "月火水木金土日".index(wd[1]))
+            values.append((end, confirmed))
+            d, known = end, confirmed
     return unique_dates(values)
 
 def labelled_dates(text):
@@ -1798,7 +2016,7 @@ import hashlib
 from pathlib import Path
 
 
-def save_results(candidates, connected, page_count):
+def save_results(candidates, connected, page_count, collector_state=None):
     if connected == 0:
         return
 
@@ -1855,6 +2073,8 @@ def save_results(candidates, connected, page_count):
             "application_links": links,
             "status": item["status"],
             "body_checked": item["checked"],
+            "last_observed": item.get("last_observed", TODAY.isoformat()),
+            "carried_from_previous": item.get("carried",False),
             "verified": False
         })
 
@@ -1867,7 +2087,8 @@ def save_results(candidates, connected, page_count):
         "source_connected": connected,
         "pages_checked": page_count,
         "candidate_count": len(rows),
-        "items": rows
+        "items": rows,
+        "collector_state": collector_state or {"version":1,"pending_pdfs":[],"recent_pdfs":[]}
     }
 
     path = Path("auto-results.json")
