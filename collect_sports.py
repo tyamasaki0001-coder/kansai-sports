@@ -122,6 +122,7 @@ GENERAL = re.compile(
 AGENT = "KansaiSportsCollector/1.0"
 ROBOTS, LAST_ACCESS = {}, {}
 ROBOTS_FAILURE = {}
+ROBOTS_TRANSIENT = {}
 
 MAX_PAGES, MAX_DEPTH = 12, 3
 # Separate launch budgets: HTML first, then a dedicated PDF phase.
@@ -130,13 +131,14 @@ MAX_HTML_RUNTIME = 600
 MAX_PDF_RUNTIME = 180
 MAX_TOTAL_RUNTIME = 810
 PDF_START_MARGIN = 20
-MAX_PDF_TOTAL = 100
-MAX_PDF_PER_SOURCE = 10
-MAX_PDF_EXTRA_PER_SOURCE = 4
+MAX_PDF_TOTAL = 140
+MAX_PDF_PER_SOURCE = 12
+MAX_PDF_EXTRA_PER_SOURCE = 6
 MAX_PDF_BYTES = 15 * 1024 * 1024
-MAX_OCR_DOCUMENTS = 5
+MAX_OCR_DOCUMENTS = 8
 MAX_OCR_PAGES = 2
-MAX_OCR_SECONDS = 40
+MAX_OCR_SECONDS = 50
+MAX_ROOT_RETRIES = 4
 MAX_PDF_PAGES = 10
 PDF_NOTICE = re.compile(
     r"観戦|観覧|招待|入場|チケット|大会要項|開催要項|競技要項|実施要項"
@@ -283,6 +285,17 @@ class Parser(HTMLParser):
             self.add("\n")
 
 
+def temporary_network(exc):
+    # Never retry HTTP status errors (403/429 etc.), TLS failures, or
+    # robots denials. Only known short-lived transport errors qualify.
+    if isinstance(exc, HTTPError):
+        return False
+    reason = exc.reason if isinstance(exc, URLError) else exc
+    return isinstance(reason, (TimeoutError, ConnectionResetError, ConnectionAbortedError)) or (
+        isinstance(reason, socket.gaierror) and reason.errno == socket.EAI_AGAIN
+    )
+
+
 def allowed(url):
     p = urlparse(url)
     root = p.scheme + "://" + p.netloc
@@ -312,6 +325,8 @@ def allowed(url):
                 ROBOTS_FAILURE[root] = (
                     "HTTP " + str(code) if code else type(e).__name__
                 )
+                if temporary_network(e):
+                    ROBOTS_TRANSIENT[root] = time.monotonic()
                 return False
 
         ROBOTS[root] = rp
@@ -431,7 +446,8 @@ PAT = re.compile(
     r"(?:(?P<y>20\d{2})\s*年\s*|令和\s*(?P<r>元|\d+)\s*年\s*)?"
     r"(?P<m>\d{1,2})\s*月\s*(?P<d>\d{1,2})\s*日"
     r"|(?P<ys>20\d{2})[./-](?P<ms>\d{1,2})[./-](?P<ds>\d{1,2})(?!\d)"
-    r"|(?<![\d./-])(?P<mn>\d{1,2})/(?P<dn>\d{1,2})(?![\d/])"
+    r"|(?<![\d./-])(?:(?P<yn>20\d{2})\s*年\s*|令和\s*(?P<rn>元|\d+)\s*年\s*)?"
+    r"(?P<mn>\d{1,2})/(?P<dn>\d{1,2})(?![\d/])"
 )
 
 
@@ -443,12 +459,14 @@ def dates(s):
 
     for m in PAT.finditer(s):
         g = m.groupdict()
-        y = g["y"] or g["ys"]
+        y = g["y"] or g["ys"] or g["yn"]
 
-        if g["r"]:
-            y = 2018 + (
-                1 if g["r"] == "元" else int(g["r"])
-            )
+        era = g["r"] or g["rn"]
+        if era:
+            y = 2018 + (1 if era == "元" else int(era))
+
+        wd = re.match(r"\s*\(([月火水木金土日])(?:曜(?:日)?)?\)", s[m.end():])
+        weekday = "月火水木金土日".index(wd[1]) if wd else None
 
         mo = int(g["m"] or g["ms"] or g["mn"])
         day = int(g["d"] or g["ds"] or g["dn"])
@@ -469,7 +487,10 @@ def dates(s):
 
         try:
             if y:
-                item = date(int(y), mo, day), True
+                d = date(int(y), mo, day)
+                # An explicit year with an inconsistent printed weekday
+                # is a conflict, not a confirmed date.
+                item = d, (weekday is None or d.weekday() == weekday)
 
             else:
                 options = []
@@ -483,8 +504,9 @@ def dates(s):
                 if not options:
                     continue
 
+                matching = [d for d in options if weekday is not None and d.weekday() == weekday]
                 item = min(
-                    options,
+                    matching or options,
                     key=lambda d: abs((d-TODAY).days)
                 ), False
 
@@ -970,7 +992,7 @@ def html_failure_category(exc):
 def main():
     clock = time.monotonic()
 
-    print("Kansai Sports Collector - v0.16 Date and Viewing Precision / 60 Sources")
+    print("Kansai Sports Collector - v0.17 PDF Expansion and Date Checks / 60 Sources")
     print("Search period:", TODAY, "-", LIMIT)
 
     states = [
@@ -982,6 +1004,7 @@ def main():
             seq=0,
             seen=set(),
             root_failure="",
+            retry_root=False,
             attempts=0,
             checked=0,
             connected=False
@@ -996,6 +1019,11 @@ def main():
     cleanup_rejected = {}
     html_failures = Counter()
     priority_checked = 0
+    candidate_body_checked = 0
+    retry_scheduled = 0
+    retry_origins = set()
+    retry_attempted = 0
+    retry_success = 0
     nav_skipped = set()
     pdf_jobs = {}
     pdf_attempts = Counter()
@@ -1115,6 +1143,17 @@ def main():
 
             active = True
             s["attempts"] += 1
+            root = urlparse(url).scheme + "://" + urlparse(url).netloc
+            if depth == 0 and s["retry_root"]:
+                retry_attempted += 1
+                # Refresh robots only when its previous retrieval had a
+                # transient transport failure. Never clear a denial/403.
+                if root in ROBOTS_TRANSIENT and ROBOTS.get(root) is None:
+                    time.sleep(max(0, 2 - (time.monotonic() - ROBOTS_TRANSIENT[root])))
+                    ROBOTS.pop(root, None)
+                    ROBOTS_FAILURE.pop(root, None)
+                    ROBOTS_TRANSIENT.pop(root, None)
+                print("[ROOT RETRY]", s["name"], url)
 
             try:
                 if url not in fetched:
@@ -1128,14 +1167,31 @@ def main():
                 if depth == 0:
                     s["root_failure"] = category
                 print("[SKIP]", s["name"], category, str(e), url)
+                if (depth == 0 and not s["retry_root"]
+                    and retry_scheduled < MAX_ROOT_RETRIES
+                    and root not in retry_origins
+                    and MAX_HTML_RUNTIME - (time.monotonic()-clock) > 35
+                    and (temporary_network(e) or (
+                        root in ROBOTS_TRANSIENT and ROBOTS.get(root) is None
+                    ))):
+                    s["retry_root"] = True
+                    retry_scheduled += 1
+                    retry_origins.add(root)
+                    s["queued"][url] = (-1, 0)
+                    s["seq"] += 1
+                    heapq.heappush(s["q"], (-1, 0, s["seq"], url, title))
                 continue
 
             s["checked"] += 1
-            if rank in (0, 1):
+            if rank in (-0.5, 0, 1):
                 priority_checked += 1
+            if url in found and not found[url]["checked"]:
+                candidate_body_checked += 1
 
             if depth == 0:
                 s["connected"] = True
+                if s["retry_root"]:
+                    retry_success += 1
 
             print("[PAGE]", s["name"], title)
 
@@ -1194,6 +1250,10 @@ def main():
                     continue
 
                 new_rank = crawl_rank(name, ev)
+                # Put explicit, still-unverified candidate articles ahead
+                # of general pages, but retain root priority and host limits.
+                if link in found and not found[link]["checked"] and not found[link]["pdf"]:
+                    new_rank = -0.5
                 new_depth = depth + 1
                 prev = s["queued"].get(link)
                 if prev is not None and prev <= (new_rank, new_depth):
@@ -1243,8 +1303,11 @@ def main():
             if sum(pdf_attempts.values()) >= MAX_PDF_TOTAL:
                 pdf_stop = "total PDF limit"
                 break
-            if time.monotonic() >= pdf_deadline - PDF_START_MARGIN:
-                pdf_stop = "PDF time budget"
+            # Reserve increasing time for already queued image documents.
+            # Count limits remain maxima, never a target to exceed time for.
+            reserve = max(PDF_START_MARGIN, min(MAX_OCR_SECONDS + 3, 10 + 5 * len(ocr_queue)))
+            if time.monotonic() >= pdf_deadline - reserve:
+                pdf_stop = "PDF time budget (OCR reserve)"
                 print("[PDF TIME LIMIT] HTML results retained")
                 break
             if pdf_attempts[st["name"]] >= MAX_PDF_PER_SOURCE:
@@ -1275,8 +1338,8 @@ def main():
                 continue
             accept_pdf(st, label, parent, url, body)
 
-    # Only run OCR after the ordinary text pass. Keep the same 3-minute
-    # PDF budget, the same HTTP access rules, and reserve output time.
+    # Only run OCR after the ordinary text pass. Keep the same phase
+    # budget and HTTP access rules, with a dynamic OCR time reserve.
     if ocr_queue:
         print("\n===== OCR SCAN =====")
         ocr_deadline = min(pdf_deadline - 3, time.monotonic() + MAX_OCR_SECONDS)
@@ -1355,6 +1418,9 @@ def main():
     print("Total sports links:", len(related))
     print("Total candidate links:", len(candidates))
     print("HTML priority pages checked:", priority_checked)
+    print("HTML candidate bodies checked:", candidate_body_checked)
+    print("HTML root retries:", retry_attempted)
+    print("HTML root retry success:", retry_success)
     print("HTML static navigation skipped:", len(nav_skipped))
     print("HTML failure details:", dict(html_failures))
     print("Unconnected source details:", unconnected)
@@ -1518,6 +1584,11 @@ ROLE_FIELD = re.compile(
 )
 SHORT_DATE = re.compile(r"^\s*(?:\([^)]*\))?\s*(?:[-–—~〜～]|から|・|、|及び|および|と)\s*(\d{1,2})日(?!間)")
 
+def weekday_text(tail):
+    match = re.match(r"\s*\([月火水木金土日](?:曜(?:日)?)?\)", tail)
+    return match[0] if match else ""
+
+
 def field_dates(value):
     values = list(dates(value))
     # A second day in a same-month series inherits its explicit year/month.
@@ -1526,7 +1597,8 @@ def field_dates(value):
         short = SHORT_DATE.match(norm(value)[match.end():])
         if not short:
             continue
-        first = dates(match.group())
+        weekday_suffix = re.match(r"\s*\([月火水木金土日](?:曜(?:日)?)?\)", norm(value)[match.end():])
+        first = dates(match.group() + (weekday_suffix[0] if weekday_suffix else ""))
         if not first:
             continue
         d, known = first[0]
@@ -1535,7 +1607,8 @@ def field_dates(value):
         except ValueError:
             continue
         if end >= d:
-            values.append((end, known))
+            wd = re.match(r"\s*\(([月火水木金土日])(?:曜(?:日)?)?\)", norm(value)[match.end()+short.end():])
+            values.append((end, known and (not wd or end.weekday() == "月火水木金土日".index(wd[1]))))
     return unique_dates(values)
 
 def labelled_dates(text):
@@ -1617,7 +1690,7 @@ def context_dates(title, body):
                 r"\s*(?:\([^)]*\))?\s*(?:に)?(?:開催します|開催される|開催予定|開催|キックオフ)",
                 tail
             ):
-                events.extend(dates(m.group()))
+                events.extend(dates(m.group() + weekday_text(tail)))
 
     if not events:
         text = norm(body)
@@ -1627,7 +1700,7 @@ def context_dates(title, body):
                 r"\s*(?:\([^)]*\)\s*)?(?:に)?開催(?:の|される|予定の)",
                 tail
             ):
-                events.extend(dates(m.group()))
+                events.extend(dates(m.group() + weekday_text(tail)))
 
     title = re.sub(
         r"^\s*20\d{2}[./-]\d{1,2}[./-]\d{1,2}(?!\d)\s*",
@@ -1645,7 +1718,7 @@ def context_dates(title, body):
                     r"\s*(?:\([^)]*\)\s*)?(?:開催|vs|対戦|試合|キックオフ)",
                     tail, re.IGNORECASE
                 ):
-                    events.extend(dates(m.group()))
+                    events.extend(dates(m.group() + weekday_text(tail)))
 
     info["events"] = events
     # Prefer explicit labels over looser body scans for each date role.
