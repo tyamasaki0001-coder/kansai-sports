@@ -1,11 +1,35 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-31T02:41:29+09:00",
+  "updated_at": "2026-12-31T03:12:21+09:00",
   "source_total": 60,
   "source_connected": 57,
-  "pages_checked": 558,
-  "candidate_count": 51,
+  "pages_checked": 424,
+  "candidate_count": 45,
   "items": [
+    {
+      "id": "38e87b33478f9de100b7",
+      "region": "大阪府",
+      "source": "スポーツ大阪",
+      "title": "2026.12.4 日本製鉄堺ブレイザーズの公式戦に府民の皆様を無料でご招待いたします!(先着順)",
+      "reason": "2026.12.4日本製鉄堺ブレイザーズの公式戦に府民の皆様を無料でご招待いたします",
+      "url": "https://sports.pref.osaka.jp/news/detail/20996/",
+      "event_dates": [
+        {
+          "date": "2027-02-20",
+          "year_confirmed": true
+        },
+        {
+          "date": "2027-02-21",
+          "year_confirmed": true
+        }
+      ],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "今後90日以内",
+      "body_checked": true,
+      "verified": false
+    },
     {
       "id": "1db93808508637c8d6ec",
       "region": "滋賀県",
@@ -171,7 +195,7 @@
     {
       "id": "0207202cb002e6ffbe0f",
       "region": "滋賀県",
-      "source": "滋賀レイクス市民招待",
+      "source": "滋賀レイクス",
       "title": "2/15 vs茨城 3/12 vs大阪|関西電力 presents 滋賀県民招待デー",
       "reason": "2/15vs茨城3/12vs大阪|関西電力presents滋賀県民招待デー",
       "url": "https://shigalakes.com/news/detail/id=26010",
@@ -515,18 +539,23 @@
       "verified": false
     },
     {
-      "id": "dae858a0a3edb0ea2147",
+      "id": "ce25dfd17fc3816d0a4c",
       "region": "大阪府",
       "source": "花園近鉄ライナーズ",
       "title": "東大阪市民無料招待はこちら",
       "reason": "東大阪市民無料招待はこちら",
-      "url": "https://www.city.higashiosaka.lg.jp/0000040768.html",
-      "event_dates": [],
+      "url": "https://hanazono-liners.jp/2025/12/13/20251212local202526/",
+      "event_dates": [
+        {
+          "date": "2025-12-20",
+          "year_confirmed": false
+        }
+      ],
       "start_dates": [],
       "deadline_dates": [],
       "application_links": [],
       "status": "日付要確認",
-      "body_checked": false,
+      "body_checked": true,
       "verified": false
     },
     {
@@ -694,6 +723,21 @@
       "verified": false
     },
     {
+      "id": "d48dcd2acefe7a514b21",
+      "region": "大阪府",
+      "source": "スポーツ大阪",
+      "title": "「バレーボールネーションズリーグ2026大阪大会 大阪市民招待」",
+      "reason": "「バレーボールネーションズリーグ2026大阪大会大阪市民招待」",
+      "url": "https://www.city.osaka.lg.jp/keizaisenryaku/page/0000678186.html",
+      "event_dates": [],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": false,
+      "verified": false
+    },
+    {
       "id": "a732634183d0791e5512",
       "region": "和歌山県",
       "source": "アルテリーヴォ和歌山",
@@ -783,26 +827,6 @@
       "event_dates": [
         {
           "date": "2026-10-11",
-          "year_confirmed": false
-        }
-      ],
-      "start_dates": [],
-      "deadline_dates": [],
-      "application_links": [],
-      "status": "日付要確認",
-      "body_checked": true,
-      "verified": false
-    },
-    {
-      "id": "ce25dfd17fc3816d0a4c",
-      "region": "大阪府",
-      "source": "花園近鉄ライナーズ",
-      "title": "2025-12-13 イベント チケット 東大阪市・八尾市・枚方市・奈良市にて、市民無料招待を実施します",
-      "reason": "2025-12-13イベントチケット東大阪市・八尾市・枚方市・奈良市にて、市民無料招待を実施します",
-      "url": "https://hanazono-liners.jp/2025/12/13/20251212local202526/",
-      "event_dates": [
-        {
-          "date": "2026-12-20",
           "year_confirmed": false
         }
       ],
@@ -906,126 +930,6 @@
       "application_links": [],
       "status": "日付要確認",
       "body_checked": false,
-      "verified": false
-    },
-    {
-      "id": "8a1450489cb31027d5e9",
-      "region": "兵庫県",
-      "source": "神戸ストークス",
-      "title": "1月30日(土) ▶︎無料招待のお申し込みはこちら",
-      "reason": "1月30日(土)▶︎無料招待のお申し込みはこちら",
-      "url": "https://ticket.bleague.jp/sales/ns/20270130",
-      "event_dates": [
-        {
-          "date": "2027-01-30",
-          "year_confirmed": false
-        }
-      ],
-      "start_dates": [],
-      "deadline_dates": [],
-      "application_links": [],
-      "status": "日付要確認",
-      "body_checked": false,
-      "verified": false
-    },
-    {
-      "id": "ce7474fc591a2c586771",
-      "region": "兵庫県",
-      "source": "神戸ストークス",
-      "title": "1月31日(日) ▶︎無料招待のお申し込みはこちら",
-      "reason": "1月31日(日)▶︎無料招待のお申し込みはこちら",
-      "url": "https://ticket.bleague.jp/sales/ns/20270131",
-      "event_dates": [
-        {
-          "date": "2027-01-31",
-          "year_confirmed": false
-        }
-      ],
-      "start_dates": [],
-      "deadline_dates": [],
-      "application_links": [],
-      "status": "日付要確認",
-      "body_checked": false,
-      "verified": false
-    },
-    {
-      "id": "5af18cf4ddc8325f1b17",
-      "region": "大阪府",
-      "source": "大阪市競技スポーツ",
-      "title": "大阪城市民無料招待に事前申込みいただいた方へのお知らせ",
-      "reason": "大阪城市民無料招待に事前申込みいただいた方へのお知らせ",
-      "url": "https://www.city.osaka.lg.jp/keizaisenryaku/page/0000690750.html",
-      "event_dates": [],
-      "start_dates": [],
-      "deadline_dates": [],
-      "application_links": [],
-      "status": "日付要確認",
-      "body_checked": true,
-      "verified": false
-    },
-    {
-      "id": "1018425fea10b45b442c",
-      "region": "大阪府",
-      "source": "花園近鉄ライナーズ",
-      "title": "2025-10-17 イベント チケット NTTジャパンラグビー リーグワン2025-26において、東大阪市内の小中学生をホストゲームへ無料招待します",
-      "reason": "チケットNTTジャパンラグビーリーグワン2025-26において、東大阪市内の小中学生をホストゲームへ無料招待します",
-      "url": "https://hanazono-liners.jp/2025/10/17/shoutai20251014/",
-      "event_dates": [
-        {
-          "date": "2026-10-11",
-          "year_confirmed": false
-        }
-      ],
-      "start_dates": [],
-      "deadline_dates": [],
-      "application_links": [],
-      "status": "日付要確認",
-      "body_checked": true,
-      "verified": false
-    },
-    {
-      "id": "117e789faeb368254286",
-      "region": "兵庫県",
-      "source": "コベルコ神戸スティーラーズ",
-      "title": "2026/12/18 チケット 【2月のユニバー3連戦】「ペアくじシート」販売のお知らせ",
-      "reason": "当たりが出た方には、チームグッズや次戦以降のホストゲーム観戦チケットをプレゼントします",
-      "url": "https://www.kobesteelers.com/news/post37738/",
-      "event_dates": [],
-      "start_dates": [],
-      "deadline_dates": [],
-      "application_links": [],
-      "status": "日付要確認",
-      "body_checked": true,
-      "verified": false
-    },
-    {
-      "id": "c2f184a9e2e91bd25de1",
-      "region": "大阪府",
-      "source": "大阪市競技スポーツ",
-      "title": "イベントチラシ「大阪城天守閣・豊臣石垣館市民無料招待」(PDF形式, 833.99KB)",
-      "reason": "イベントチラシ「大阪城天守閣・豊臣石垣館市民無料招待」(PDF形式,833.99KB)",
-      "url": "https://www.city.osaka.lg.jp/keizaisenryaku/page/cmsfiles/contents/0000683/683946/chirashi1.pdf",
-      "event_dates": [],
-      "start_dates": [],
-      "deadline_dates": [],
-      "application_links": [],
-      "status": "日付要確認",
-      "body_checked": false,
-      "verified": false
-    },
-    {
-      "id": "3091c6c947415db65e88",
-      "region": "大阪府",
-      "source": "日本製鉄堺ブレイザーズ",
-      "title": "特典グッズの発送、ならびにチケットクーポン配信スケジュールについてご案内",
-      "reason": "1.無料チケットクーポンの配信",
-      "url": "https://www.blazers.gr.jp/web/news/schedule/",
-      "event_dates": [],
-      "start_dates": [],
-      "deadline_dates": [],
-      "application_links": [],
-      "status": "日付要確認",
-      "body_checked": true,
       "verified": false
     },
     {
