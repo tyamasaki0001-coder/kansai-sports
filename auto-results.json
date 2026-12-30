@@ -1,11 +1,59 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-30T07:06:14+09:00",
+  "updated_at": "2026-12-30T22:55:23+09:00",
   "source_total": 60,
-  "source_connected": 52,
-  "pages_checked": 440,
-  "candidate_count": 19,
+  "source_connected": 56,
+  "pages_checked": 420,
+  "candidate_count": 43,
   "items": [
+    {
+      "id": "38e87b33478f9de100b7",
+      "region": "大阪府",
+      "source": "スポーツ大阪",
+      "title": "2026.12.4 日本製鉄堺ブレイザーズの公式戦に府民の皆様を無料でご招待いたします!(先着順)",
+      "reason": "2026.12.4日本製鉄堺ブレイザーズの公式戦に府民の皆様を無料でご招待いたします",
+      "url": "https://sports.pref.osaka.jp/news/detail/20996/",
+      "event_dates": [
+        {
+          "date": "2027-02-20",
+          "year_confirmed": true
+        },
+        {
+          "date": "2027-02-21",
+          "year_confirmed": true
+        }
+      ],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "今後90日以内",
+      "body_checked": true,
+      "verified": false
+    },
+    {
+      "id": "d7f64a623869ee85ad97",
+      "region": "大阪府",
+      "source": "スポーツ大阪",
+      "title": "お知らせ 2026.5.22 バレーボールネーションズリーグ2026大阪大会に府民の皆様を無料でご招待いたします",
+      "reason": "お知らせ2026.5.22バレーボールネーションズリーグ2026大阪大会に府民の皆様を無料でご招待いたします",
+      "url": "https://sports.pref.osaka.jp/news/detail/19977/",
+      "event_dates": [],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [
+        {
+          "label": "女子大会の申込サイト(外部サイトにリンク)(外部サイトへリンク)",
+          "url": "https://w.pia.jp/p/volley26osfmns-jks/"
+        },
+        {
+          "label": "男子大会の申込サイト(外部サイトにリンク)(外部サイトへリンク)",
+          "url": "https://w.pia.jp/p/volley26osfmns-dks/"
+        }
+      ],
+      "status": "日付要確認",
+      "body_checked": true,
+      "verified": false
+    },
     {
       "id": "1db93808508637c8d6ec",
       "region": "滋賀県",
@@ -29,7 +77,7 @@
     {
       "id": "ffb32a237940f62cc890",
       "region": "滋賀県",
-      "source": "滋賀レイクス市民招待",
+      "source": "滋賀レイクス",
       "title": "1/25・2/5|近江八幡市・東近江市・竜王町・日野町・野洲市にお住まいの方を無料招待",
       "reason": "1/25・2/5|近江八幡市・東近江市・竜王町・日野町・野洲市にお住まいの方を無料招待",
       "url": "https://shigalakes.com/news/detail/id=25942",
@@ -229,23 +277,18 @@
       "verified": false
     },
     {
-      "id": "6d999880945b9910fa57",
+      "id": "55f5df74c2e51b0c86ec",
       "region": "奈良県",
       "source": "バンビシャス奈良",
       "title": "県民招待・市民招待・小中高生招待",
       "reason": "県民招待・市民招待・小中高生招待",
-      "url": "https://bambitious.jp/ticket/2627discount/",
-      "event_dates": [
-        {
-          "date": "2027-01-23",
-          "year_confirmed": false
-        }
-      ],
+      "url": "https://bambitious.jp/ticket/2627discount",
+      "event_dates": [],
       "start_dates": [],
       "deadline_dates": [],
       "application_links": [],
       "status": "日付要確認",
-      "body_checked": true,
+      "body_checked": false,
       "verified": false
     },
     {
@@ -297,57 +340,12 @@
       "verified": false
     },
     {
-      "id": "7644d7814bce15e424d0",
+      "id": "93e171bafda1c27786b5",
       "region": "大阪府",
-      "source": "花園近鉄ライナーズ",
-      "title": "枚方市民招待",
-      "reason": "枚方市民招待",
-      "url": "https://www.city.hirakata.osaka.jp/0000053019.html",
-      "event_dates": [],
-      "start_dates": [],
-      "deadline_dates": [],
-      "application_links": [],
-      "status": "日付要確認",
-      "body_checked": false,
-      "verified": false
-    },
-    {
-      "id": "6074497f78f0370991df",
-      "region": "大阪府",
-      "source": "大阪陸上競技協会",
-      "title": "陸上競技の楽しみ方",
-      "reason": "大阪陸上競技協会が、主催・主管する大会は、おおむね無料で観戦することができます",
-      "url": "https://www.oaaa.jp/enjoy/",
-      "event_dates": [],
-      "start_dates": [],
-      "deadline_dates": [],
-      "application_links": [],
-      "status": "日付要確認",
-      "body_checked": true,
-      "verified": false
-    },
-    {
-      "id": "1afa28a9acbab6f2ea75",
-      "region": "大阪府",
-      "source": "FC大阪",
-      "title": "チケット",
-      "reason": "東大阪市民招待",
-      "url": "https://www.fc-osaka.com/ticket",
-      "event_dates": [],
-      "start_dates": [],
-      "deadline_dates": [],
-      "application_links": [],
-      "status": "日付要確認",
-      "body_checked": true,
-      "verified": false
-    },
-    {
-      "id": "72f4c3f6447f22c5170b",
-      "region": "大阪府",
-      "source": "豊中市スポーツトピックス",
-      "title": "人権・文化・スポーツ",
-      "reason": "2026年12月25日【大阪エヴェッサ市民応援デー】試合に無料ご招待",
-      "url": "https://www.city.toyonaka.osaka.jp/jinken_gakushu/index.html",
+      "source": "ガンバ大阪",
+      "title": "TICKET ホームゲーム招待券(事前申込制) ホームゲーム招待券とは 対象試合 2026/27シーズン ホームゲーム招待券内容 ホームゲーム招待券ご利用方法 お申込みの流れ お申込みフロー 申込手続き開始日 対応席種 シリアルキーについて 注意事項 よくある質問",
+      "reason": "・対象のホームゲームを無料で観戦できます",
+      "url": "https://www.gamba-osaka.net/c/ticket/fanclub_invite2026.html",
       "event_dates": [],
       "start_dates": [],
       "deadline_dates": [],
@@ -372,6 +370,386 @@
       "verified": false
     },
     {
+      "id": "7644d7814bce15e424d0",
+      "region": "大阪府",
+      "source": "花園近鉄ライナーズ",
+      "title": "枚方市民無料招待はこちら",
+      "reason": "枚方市民無料招待はこちら",
+      "url": "https://www.city.hirakata.osaka.jp/0000053019.html",
+      "event_dates": [],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": false,
+      "verified": false
+    },
+    {
+      "id": "6d999880945b9910fa57",
+      "region": "奈良県",
+      "source": "バンビシャス奈良",
+      "title": "小中高生招待(キッズパスポート)",
+      "reason": "クラブとして、地域の皆さまと共にクラブを盛り上げていきたいという想いから、2026-27シーズンも「県民招待」",
+      "url": "https://bambitious.jp/ticket/2627discount/",
+      "event_dates": [
+        {
+          "date": "2027-01-23",
+          "year_confirmed": false
+        }
+      ],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": true,
+      "verified": false
+    },
+    {
+      "id": "6074497f78f0370991df",
+      "region": "大阪府",
+      "source": "大阪陸上競技協会",
+      "title": "陸上競技の楽しみ方",
+      "reason": "大阪陸上競技協会が、主催・主管する大会は、おおむね無料で観戦することができます",
+      "url": "https://www.oaaa.jp/enjoy/",
+      "event_dates": [],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": true,
+      "verified": false
+    },
+    {
+      "id": "3f3e9c2c348f48959585",
+      "region": "関西全域",
+      "source": "関西学生サッカー連盟",
+      "title": "関西学生サッカー連盟 Kansai University Football Association  関西学生リーグ2026",
+      "reason": "無料・有観客",
+      "url": "https://www.jufa-kansai.jp/taikai/2026-kansai/",
+      "event_dates": [],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": true,
+      "verified": false
+    },
+    {
+      "id": "70c45c19191f4d521128",
+      "region": "兵庫県",
+      "source": "神戸市スポーツ協会",
+      "title": "小中学生ファミリー観戦会 無料ご招待!",
+      "reason": "小中学生ファミリー観戦会無料ご招待",
+      "url": "https://www.kobe-spokyo.jp/spokyo/news/archives/923",
+      "event_dates": [],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": true,
+      "verified": false
+    },
+    {
+      "id": "1afa28a9acbab6f2ea75",
+      "region": "大阪府",
+      "source": "FC大阪",
+      "title": "チケット",
+      "reason": "東大阪市民招待",
+      "url": "https://www.fc-osaka.com/ticket",
+      "event_dates": [],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": true,
+      "verified": false
+    },
+    {
+      "id": "91aba6cc946a8536e35a",
+      "region": "和歌山県",
+      "source": "アルテリーヴォ和歌山",
+      "title": "【NEXT MATCH】関西リーグ第3週",
+      "reason": "※観戦無料です",
+      "url": "https://www.arterivo.com/news/2026ksl3-kikaku/",
+      "event_dates": [
+        {
+          "date": "2027-05-16",
+          "year_confirmed": false
+        }
+      ],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": true,
+      "verified": false
+    },
+    {
+      "id": "dae858a0a3edb0ea2147",
+      "region": "大阪府",
+      "source": "花園近鉄ライナーズ",
+      "title": "東大阪市民無料招待はこちら",
+      "reason": "東大阪市民無料招待はこちら",
+      "url": "https://www.city.higashiosaka.lg.jp/0000040768.html",
+      "event_dates": [],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": false,
+      "verified": false
+    },
+    {
+      "id": "2f81261207288e901271",
+      "region": "大阪府",
+      "source": "豊中市スポーツトピックス",
+      "title": "新着情報",
+      "reason": "2026年12月25日【大阪エヴェッサ市民応援デー】試合に無料ご招待",
+      "url": "https://www.city.toyonaka.osaka.jp/allNewsList.html",
+      "event_dates": [
+        {
+          "date": "2027-01-15",
+          "year_confirmed": false
+        },
+        {
+          "date": "2027-01-20",
+          "year_confirmed": false
+        },
+        {
+          "date": "2027-01-23",
+          "year_confirmed": false
+        },
+        {
+          "date": "2027-01-30",
+          "year_confirmed": false
+        },
+        {
+          "date": "2027-02-01",
+          "year_confirmed": true
+        },
+        {
+          "date": "2027-02-02",
+          "year_confirmed": false
+        }
+      ],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": true,
+      "verified": false
+    },
+    {
+      "id": "f7ae6c71cfb43068dfda",
+      "region": "和歌山県",
+      "source": "アルテリーヴォ和歌山",
+      "title": "【NEXT MATCH】関西リーグ第5週",
+      "reason": "※観戦無料です",
+      "url": "https://www.arterivo.com/news/2026ksl5-kikaku/",
+      "event_dates": [
+        {
+          "date": "2027-05-30",
+          "year_confirmed": false
+        }
+      ],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": true,
+      "verified": false
+    },
+    {
+      "id": "0a59db980ca46b68ab08",
+      "region": "関西全域",
+      "source": "関西学生サッカー連盟",
+      "title": "関西学生サッカー連盟 Kansai University Football Association  関西選手権2026",
+      "reason": "無料・有観客",
+      "url": "https://www.jufa-kansai.jp/taikai/knsi_s_2026/",
+      "event_dates": [],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": true,
+      "verified": false
+    },
+    {
+      "id": "72f4c3f6447f22c5170b",
+      "region": "大阪府",
+      "source": "豊中市スポーツトピックス",
+      "title": "人権・文化・スポーツ",
+      "reason": "2026年12月25日【大阪エヴェッサ市民応援デー】試合に無料ご招待",
+      "url": "https://www.city.toyonaka.osaka.jp/jinken_gakushu/index.html",
+      "event_dates": [],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": true,
+      "verified": false
+    },
+    {
+      "id": "7936a25c256248418ce0",
+      "region": "兵庫県",
+      "source": "INAC神戸レオネッサ",
+      "title": "【7/16更新】2026/27 WEリーグ 第1節 兵庫県民招待実施のお知らせ",
+      "reason": "【7/16更新】2026/27WEリーグ第1節兵庫県民招待実施のお知らせ",
+      "url": "https://inac-kobe.com/news/event/9427",
+      "event_dates": [],
+      "start_dates": [
+        {
+          "date": "2026-07-24",
+          "year_confirmed": false
+        }
+      ],
+      "deadline_dates": [
+        {
+          "date": "2026-08-22",
+          "year_confirmed": false
+        }
+      ],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": true,
+      "verified": false
+    },
+    {
+      "id": "b74da0fc13337defd6c0",
+      "region": "奈良県",
+      "source": "奈良クラブ",
+      "title": "11/25(水)開催 2026/27明治安田J3リーグ 第19節 vs 松本山雅FC戦 試合情報",
+      "reason": "■県内小学生には「夢パス」で無料入場",
+      "url": "https://naraclub.jp/archives/72165",
+      "event_dates": [],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": true,
+      "verified": false
+    },
+    {
+      "id": "fe801ebe1b80c5f0b6b3",
+      "region": "和歌山県",
+      "source": "アルテリーヴォ和歌山",
+      "title": "【NEXT MATCH】関西リーグ第9週",
+      "reason": "の皆様に観戦チケット1枚をプレゼント",
+      "url": "https://www.arterivo.com/news/2026ksl9-notice/",
+      "event_dates": [
+        {
+          "date": "2026-07-04",
+          "year_confirmed": false
+        }
+      ],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": true,
+      "verified": false
+    },
+    {
+      "id": "a732634183d0791e5512",
+      "region": "和歌山県",
+      "source": "アルテリーヴォ和歌山",
+      "title": "【NEXT GAME】関西リーグ第11週",
+      "reason": "※観戦無料です",
+      "url": "https://www.arterivo.com/news/2026ksl11-notice/",
+      "event_dates": [
+        {
+          "date": "2026-08-29",
+          "year_confirmed": false
+        }
+      ],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": true,
+      "verified": false
+    },
+    {
+      "id": "2e5e18faaa8ce66ae8e6",
+      "region": "兵庫県",
+      "source": "神戸ストークス",
+      "title": "2月6日(土) ▶︎無料招待のお申し込みはこちら",
+      "reason": "2月6日(土)▶︎無料招待のお申し込みはこちら",
+      "url": "https://ticket.bleague.jp/sales/ns/20270206",
+      "event_dates": [
+        {
+          "date": "2027-02-06",
+          "year_confirmed": false
+        }
+      ],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": false,
+      "verified": false
+    },
+    {
+      "id": "eab2cc76a69a72dc84fe",
+      "region": "兵庫県",
+      "source": "神戸ストークス",
+      "title": "2月7日(日) ▶︎無料招待のお申し込みはこちら",
+      "reason": "2月7日(日)▶︎無料招待のお申し込みはこちら",
+      "url": "https://ticket.bleague.jp/sales/ns/20270207",
+      "event_dates": [
+        {
+          "date": "2027-02-07",
+          "year_confirmed": false
+        }
+      ],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": false,
+      "verified": false
+    },
+    {
+      "id": "e0cffe6aab2d067a8d6b",
+      "region": "和歌山県",
+      "source": "アルテリーヴォ和歌山",
+      "title": "【試合情報】関西リーグ第13週は「海南ライフグッズマッチ2026」",
+      "reason": "1当日の観戦チケット1枚プレゼント",
+      "url": "https://www.arterivo.com/news/2026ksl13-notice/",
+      "event_dates": [
+        {
+          "date": "2026-09-13",
+          "year_confirmed": false
+        }
+      ],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": true,
+      "verified": false
+    },
+    {
+      "id": "d4550cc9955b538cc8a9",
+      "region": "大阪府",
+      "source": "花園近鉄ライナーズ",
+      "title": "2025-12-17 試合関連 チケット マニー・リボック選手が英田中学校を訪問 小中学生無料招待「マニーカード」を授与",
+      "reason": "2025-12-17試合関連チケットマニー・リボック選手が英田中学校を訪問小中学生無料招待「マニーカード」を授与",
+      "url": "https://hanazono-liners.jp/2025/12/17/manie-card-bestow/",
+      "event_dates": [
+        {
+          "date": "2026-10-11",
+          "year_confirmed": false
+        }
+      ],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": true,
+      "verified": false
+    },
+    {
       "id": "69c4ee195be599061973",
       "region": "大阪府",
       "source": "FC大阪",
@@ -387,13 +765,63 @@
       "verified": false
     },
     {
-      "id": "93e171bafda1c27786b5",
-      "region": "大阪府",
-      "source": "ガンバ大阪",
-      "title": "TICKET ホームゲーム招待券(事前申込制) ホームゲーム招待券とは 対象試合 2026/27シーズン ホームゲーム招待券内容 ホームゲーム招待券ご利用方法 お申込みの流れ お申込みフロー 申込手続き開始日 対応席種 シリアルキーについて 注意事項 よくある質問",
-      "reason": "・対象のホームゲームを無料で観戦できます",
-      "url": "https://www.gamba-osaka.net/c/ticket/fanclub_invite2026.html",
+      "id": "ceaef9b3c8fefc511087",
+      "region": "兵庫県",
+      "source": "INAC神戸レオネッサ",
+      "title": "神戸市民招待について",
+      "reason": "神戸市民招待について",
+      "url": "https://www.jleague-ticket.jp/p/Kobeday_2627?ser=nphypvenx",
       "event_dates": [],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": false,
+      "verified": false
+    },
+    {
+      "id": "d48dcd2acefe7a514b21",
+      "region": "大阪府",
+      "source": "スポーツ大阪",
+      "title": "「バレーボールネーションズリーグ2026大阪大会 大阪市民招待」",
+      "reason": "「バレーボールネーションズリーグ2026大阪大会大阪市民招待」",
+      "url": "https://www.city.osaka.lg.jp/keizaisenryaku/page/0000678186.html",
+      "event_dates": [],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": false,
+      "verified": false
+    },
+    {
+      "id": "1f82f59b828f9963ae25",
+      "region": "兵庫県",
+      "source": "神戸ストークス",
+      "title": "▶︎無料招待のお申し込みはこちら",
+      "reason": "▶︎無料招待のお申し込みはこちら",
+      "url": "https://ticket.bleague.jp/sales/ns/20270216",
+      "event_dates": [],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": false,
+      "verified": false
+    },
+    {
+      "id": "dbc992d2248e8d77ecff",
+      "region": "和歌山県",
+      "source": "アルテリーヴォ和歌山",
+      "title": "【NEXT GAME】関西リーグ第14週=最終戦=",
+      "reason": "※観戦無料",
+      "url": "https://www.arterivo.com/news/2026ksl14-notice/",
+      "event_dates": [
+        {
+          "date": "2026-09-20",
+          "year_confirmed": false
+        }
+      ],
       "start_dates": [],
       "deadline_dates": [],
       "application_links": [],
@@ -402,12 +830,42 @@
       "verified": false
     },
     {
-      "id": "117e789faeb368254286",
-      "region": "兵庫県",
-      "source": "コベルコ神戸スティーラーズ",
-      "title": "2026/12/18 チケット 【2月のユニバー3連戦】「ペアくじシート」販売のお知らせ",
-      "reason": "当たりが出た方には、チームグッズや次戦以降のホストゲーム観戦チケットをプレゼントします",
-      "url": "https://www.kobesteelers.com/news/post37738/",
+      "id": "a13d5dbe282aefd4c042",
+      "region": "大阪府",
+      "source": "花園近鉄ライナーズ",
+      "title": "八尾市民無料招待はこちら",
+      "reason": "八尾市民無料招待はこちら",
+      "url": "https://hanazono-liners.jp/yaocity202526/",
+      "event_dates": [],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": false,
+      "verified": false
+    },
+    {
+      "id": "cd836d75edf6c41fb25a",
+      "region": "大阪府",
+      "source": "花園近鉄ライナーズ",
+      "title": "奈良市民無料招待はこちら",
+      "reason": "奈良市民無料招待はこちら",
+      "url": "https://hanazono-liners.jp/naracity202526/",
+      "event_dates": [],
+      "start_dates": [],
+      "deadline_dates": [],
+      "application_links": [],
+      "status": "日付要確認",
+      "body_checked": false,
+      "verified": false
+    },
+    {
+      "id": "9fbe631a68780b249f03",
+      "region": "関西全域",
+      "source": "関西学生サッカー連盟",
+      "title": "【PDF】関西学生サッカー連盟 Kansai University Football Association  関西選手権2026 / 開催要項PDF版",
+      "reason": "8.入場料無料・有観客(但し、大学会場については大学の基準に従う)",
+      "url": "http://www.jufa-kansai.jp/meet/champ/26_pdf/youkou.pdf",
       "event_dates": [],
       "start_dates": [],
       "deadline_dates": [],
